@@ -1,0 +1,9 @@
+.env
+.env.*
+.gamegen/
+.anim8gen/
+assets/anim8gen/
+.playwright/
+.playwright-mcp/*.png
+.*-history.jsonl
+node_modules/
