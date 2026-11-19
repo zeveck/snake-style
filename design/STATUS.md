@@ -1,0 +1,57 @@
+# Snake Style
+
+## Requests
+
+1. `/gamegen --leeway little --plan-only --share-plan --mockups --finish`
+2. "We'd like the finished version to work on phones too, ideally, but the screens were too small was the problem."
+3. "go" (approving the finish plan, including keeping the wave-2 jump to 100 frogs and limiting the Delete key to `?test`)
+
+## Settings
+
+- From: `D:\LocalDev\ClaudeCode\snakez`, finish a copy, leeway little
+- Copy: `D:\LocalDev\ClaudeCode\snakez-finished` (own repo; git remote `original` points at the old folder, never pushed to)
+- Read as: `--finish` with no folder = snakez (the folder it was run in); `--share-plan` = `--share-design page`; `--mockups` with no amount = $5
+- Platform: both (desktop + phones; phones landscape-first)
+- Target: web (plain HTML/JS, no build step)
+- Scope: small (finishing an existing arena game; no new levels)
+- Budget: $20 (default); mock pictures $5 of it
+- Rounds: 2
+- Plan only: yes (stop after the reviewed, shared design)
+- 3D: no
+- Credit: Rich Conlan (from GAMEGEN_CREDIT). The game's own credits also name Sera Galvin & Rich Conlan as designers; keep that.
+- ElevenLabs tier: creator (paid: no credit line needed)
+- Available: imagegen2 + anim8gen (OpenAI ok), nanogen (Gemini ok), audiogen (ElevenLabs ok), node, python3 + Pillow (via a Git Bash `python3` stand-in at `~/.local/bin/python3`), Playwright via npx (no playwright-cli)
+- Keys: `.env` in this folder (copied from snakez, git-ignored). Run generators from this folder.
+
+## Phases
+
+- [x] Preflight: setup check passes
+- [x] Survey of the original (design/ORIGINAL.md)
+- [x] Copy made, game moved into game/ (commits b706050, de78bf7)
+- [x] Brief
+- [x] Design
+- [x] Design review (2 rounds; 27 + 21 findings, all folded in; see REVIEW_LOG.md)
+- [x] Shared design with mock pictures (mock-ups composed in code from real captures, $0)
+- --- stops here (plan only); `/gamegen --continue` builds ---
+- [ ] Art and audio
+- [ ] Build
+- [ ] Play-test
+- [ ] Final review
+- [ ] Polish pass
+- [ ] Wrap up
+
+## Design shared
+
+https://claude.ai/artifact/6WvSHWnyusdMWQWUR3sM6J (slug 2cab3196-5508-4464-998e-e4c485137733), as a page. Private to the person until they share it. Read its comments first on `--continue`.
+
+## Where things stand
+
+Plan only: stopped after the reviewed, shared design. Spent $0 of $20. Next: `/gamegen --continue` builds it.
+
+Open questions for the person (also on the shared page):
+- Title music softly under the game-over parade (planned), or keep it silent as today?
+- The floating stick's circle can sit over the leftmost pad while the thumb is down (it fades when the snake is under it); fallback is an outline-only smaller stick.
+
+Already made (in `.gamegen/candidates/`, $0): touch icons for Jade and Blaze, app icon, turn-phone picture. Playwright is installed in `.gamegen/tools/` (git-ignored) with capture scripts.
+
+Notes for the build: `package.json` start script must serve `game/`; tidy the turn-phone arrow head.

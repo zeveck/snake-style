@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snake Style Finish Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* One visual world: the bayou at dusk. Single theme by choice. Layout: a single reading column with wide figure breaks. */
+  --bg: #12261a;
+  --panel: #1d3a1f;
+  --ink: #e7f0dc;
+  --muted: #a9c49b;
+  --accent: #f2d33a;
+  --pad: #6abf4b;
+  --blaze: #e2562b;
+  --line: #335a35;
+  --display: "Silkscreen", "Courier New", monospace;
+  --body: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 17px/1.6 var(--body); }
+.wrap { max-width: 980px; margin: 0 auto; padding: 0 20px 80px; }
+.col { max-width: 68ch; }
+header { padding: 48px 0 28px; display: grid; grid-template-columns: auto 1fr; gap: 24px; align-items: center; border-bottom: 2px solid var(--line); }
+header img { width: 104px; height: 104px; border-radius: 22px; image-rendering: auto; }
+h1, h2, h3 { font-family: var(--display); font-weight: 700; text-wrap: balance; line-height: 1.2; }
+h1 { font-size: clamp(30px, 5vw, 46px); color: var(--accent); margin: 0; letter-spacing: 1px; }
+.tag { font-family: var(--display); color: var(--pad); margin: 6px 0 0; font-size: 15px; }
+.sub { color: var(--muted); margin: 10px 0 0; }
+h2 { color: var(--accent); font-size: 22px; margin: 56px 0 12px; }
+h3 { color: var(--pad); font-size: 15px; margin: 28px 0 8px; letter-spacing: .5px; }
+p { margin: 0 0 14px; }
+a { color: var(--accent); }
+ul { margin: 0 0 14px; padding-left: 22px; }
+li { margin: 4px 0; }
+li::marker { color: var(--pad); }
+blockquote { margin: 16px 0; padding: 12px 18px; border-left: 4px solid var(--accent); background: var(--panel); border-radius: 0 8px 8px 0; font-style: italic; }
+.note { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin: 18px 0; }
+.note strong { color: var(--accent); }
+figure { margin: 22px 0 28px; }
+figure img { width: 100%; max-width: 100%; display: block; border-radius: 14px; border: 2px solid var(--line); }
+figcaption { color: var(--muted); font-size: 15px; margin-top: 8px; max-width: 68ch; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.portrait-row { display: grid; grid-template-columns: 240px 1fr; gap: 24px; align-items: start; }
+.icons { display: flex; flex-wrap: wrap; gap: 18px; margin: 14px 0; }
+.icon { display: grid; justify-items: center; gap: 6px; font-family: var(--display); font-size: 12px; color: var(--muted); }
+.disc { width: 84px; height: 84px; border-radius: 50%; background: rgba(29,58,31,.85); border: 2px solid var(--accent); display: grid; place-items: center; }
+.disc img { width: 64px; height: 64px; }
+.icon .sq { width: 84px; height: 84px; border-radius: 16px; }
+table { width: 100%; border-collapse: collapse; margin: 10px 0 18px; font-size: 15.5px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--accent); font-family: var(--display); font-size: 12px; font-weight: 400; letter-spacing: .5px; }
+.scroll { overflow-x: auto; }
+kbd { font-family: var(--display); font-size: 12px; background: var(--panel); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 1px 6px; color: var(--ink); white-space: nowrap; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 16px; }
+.chip { font-size: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; }
+.chip.keep { border-color: var(--pad); }
+.chip.new { border-color: var(--accent); }
+.waves { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.waves span { font-family: var(--display); font-size: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; font-variant-numeric: tabular-nums; }
+.waves span.big { border-color: var(--accent); color: var(--accent); }
+.checklist { list-style: none; padding-left: 0; }
+.checklist li { padding-left: 28px; position: relative; }
+.checklist li::before { content: ""; position: absolute; left: 2px; top: 6px; width: 14px; height: 14px; border: 2px solid var(--pad); border-radius: 3px; }
+.q { border-left: 4px solid var(--blaze); }
+.q strong { color: #ffb08f; }
+footer { margin-top: 64px; padding-top: 18px; border-top: 2px solid var(--line); color: var(--muted); font-size: 14px; }
+@media (max-width: 640px) {
+  header { grid-template-columns: 1fr; }
+  .pair, .portrait-row { grid-template-columns: 1fr; }
+  .portrait-row figure { max-width: 260px; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <img src="img/app_icon.png" alt="Snake Style app icon: Jade on moss green in a yellow frame">
+  <div>
+    <h1>Snake Style</h1>
+    <p class="tag">Roll, whip, survive the swarm.</p>
+    <p class="sub">The plan for finishing the game: what stays exactly as it is, what gets fixed, and what's added. Nothing has been built yet. Comments on any part are welcome.</p>
+  </div>
+</header>
+
+<section class="col">
+<h2>The game, in one breath</h2>
+<p>Pick Jade or Blaze and hold a swamp full of lily pads against ever-bigger waves of leaping frogs: 5, then 100, then a thousand. Roll through them, whip them off the pads, chain hits for combos, and when the swarm finally wins, watch every frog you beat parade past.</p>
+<p>The feeling to keep: goofy, frantic, satisfying. A small hero, ridiculous odds, big numbers, and a victory-lap parade even when you lose.</p>
+<p>This finish keeps the game exactly as it plays now. It makes it big and playable on a phone held sideways, gives every action a sound, and tidies the rough edges.</p>
+</section>
+
+<section class="col">
+<h2>What was asked for</h2>
+<blockquote>We'd like the finished version to work on phones too, ideally, but the screens were too small was the problem.</blockquote>
+<ul>
+  <li>Finish the game, changing it only a little: the same mechanics, art and feel.</li>
+  <li>Play on phones, with a play area that's actually big.</li>
+  <li>Keep the jump from 5 frogs in wave 1 to 100 in wave 2, and the swarm that follows.</li>
+  <li>Keep the Delete key's instant game over for testing, but only on a special test address.</li>
+</ul>
+<p>From the game's own notes and history, three things it was clearly reaching for: phone play with a joystick and roll/whip buttons (built, but never shown), sound effects (the volume slider exists, the credits say "TBD"), and sharing.</p>
+</section>
+
+<section>
+<div class="col">
+<h2>On a phone: sideways, and big</h2>
+<p>The swamp is twice as wide as it is tall, so held upright it can only ever be a strip. Held sideways, it fills the screen's height, about three times the area it gets today.</p>
+<p>Every lily pad, and the snake, lives above a line near the bottom of the swamp. Below it is always empty water. The touch buttons sit in that strip and in the dark margin at the side, so they never cover a pad, wherever the snake is.</p>
+</div>
+<div class="pair">
+  <figure>
+    <img src="img/mock_landscape_left.jpg" alt="Phone held sideways in wave 2: Jade on the leftmost pad with the joystick under the left thumb, Roll and Whip buttons bottom right, HUD across the top">
+    <figcaption>Wave 2, Jade on the leftmost pad, left thumb on the stick. The stick appears wherever your thumb lands and fades if the snake is under it.</figcaption>
+  </figure>
+  <figure>
+    <img src="img/mock_landscape_right.jpg" alt="Phone held sideways in wave 2: Jade on the rightmost pad, with the Roll and Whip buttons below it in the empty water">
+    <figcaption>Jade on the rightmost pad: Roll and Whip stay below it, in water nothing ever enters. (These are the real game's pictures; the buttons and HUD are drawn over them to show the plan.)</figcaption>
+  </figure>
+</div>
+<div class="col">
+<h3>How the touch controls behave</h3>
+<ul>
+  <li><strong>Stick:</strong> appears where your left thumb lands, anywhere in the left part of the screen. Pushing up jumps and pulling down drops through a pad, but only with a clear push, so a drifting thumb never hops or falls by accident.</li>
+  <li><strong>Roll and Whip:</strong> side by side, bottom right. Press both, or move and attack at once with several fingers. Releasing one never cancels the other (a bug in the current version).</li>
+  <li><strong>Top strip:</strong> your snake, health and combo on the left, the wave and frogs left in the middle, pause and sound on the right.</li>
+  <li><strong>Pausing:</strong> tap the pause button. Resume with the button, then a 3-2-1 countdown, so you don't drop straight back into the swarm.</li>
+  <li><strong>iPhones:</strong> the layout allows for the notch and the home bar. On Android there's a fullscreen button.</li>
+</ul>
+</div>
+</section>
+
+<section>
+<div class="portrait-row">
+  <figure>
+    <img src="img/mock_portrait.jpg" alt="Phone held upright: a dimmed swamp strip and a message asking you to turn your phone sideways">
+  </figure>
+  <div class="col">
+    <h3>Held upright</h3>
+    <p>The title screen, the game-over screen and shared result links all work upright, so a friend opening your score link from a chat sees it straight away.</p>
+    <p>Starting a game upright, or turning the phone upright mid-wave, pauses and asks you to turn it sideways, with a reminder about rotation lock. "Play upright anyway" still works: the swamp sits at the top and the controls go in the space below.</p>
+  </div>
+</div>
+</section>
+
+<section class="col">
+<h2>On a computer: the same as now, plus a few keys</h2>
+<div class="scroll"><table>
+  <thead><tr><th>Action</th><th>Keyboard</th><th>Touch</th></tr></thead>
+  <tbody>
+    <tr><td>Move</td><td><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd></td><td>stick</td></tr>
+    <tr><td>Jump (hold to keep hopping)</td><td><kbd>↑</kbd> or <kbd>W</kbd></td><td>stick, clear push up</td></tr>
+    <tr><td>Drop through a pad</td><td><kbd>↓</kbd> or <kbd>S</kbd></td><td>stick, clear pull down</td></tr>
+    <tr><td>Roll</td><td><kbd>0</kbd>, new: <kbd>Z</kbd> or <kbd>J</kbd></td><td>Roll button</td></tr>
+    <tr><td>Whip</td><td><kbd>1</kbd>, new: <kbd>X</kbd> or <kbd>K</kbd></td><td>Whip button</td></tr>
+    <tr><td>Pause / resume</td><td><kbd>P</kbd>, new: <kbd>Esc</kbd></td><td>pause button, then Resume</td></tr>
+    <tr><td>Mute</td><td>new: <kbd>M</kbd>, or the speaker</td><td>speaker</td></tr>
+  </tbody>
+</table></div>
+<p>The new letter keys are there because <kbd>0</kbd> and <kbd>1</kbd> sit at opposite ends of a laptop's number row. The originals still work.</p>
+</section>
+
+<section class="col">
+<h2>Kept exactly as it is</h2>
+<div class="chips">
+  <span class="chip keep">Jade and Blaze</span>
+  <span class="chip keep">All 29 pictures</span>
+  <span class="chip keep">Both "Slither and Slide" music tracks</span>
+  <span class="chip keep">Roll and tongue whip</span>
+  <span class="chip keep">Lily pads, swimming, drop-through</span>
+  <span class="chip keep">Combo scoring</span>
+  <span class="chip keep">The frog parade</span>
+  <span class="chip keep">Share links</span>
+  <span class="chip keep">Starts muted</span>
+  <span class="chip keep">P to unpause on a computer</span>
+</div>
+<p>The waves keep their counts, including the leap from 5 to 100:</p>
+<div class="waves">
+  <span>1 · 5</span><span class="big">2 · 100</span><span>3 · 150</span><span>4 · 200</span><span>5 · 250</span><span>6 · 300</span><span>7 · 400</span><span>8 · 500</span><span>9 · 750</span><span class="big">10 · 1000</span><span>then +250 a wave, up to 2000</span>
+</div>
+<p>Poison dart frogs still arrive from wave 4. The test addresses that start at a given wave stay too.</p>
+</section>
+
+<section class="col">
+<h2>Fixed</h2>
+<ul>
+  <li><strong>Phones can't play it today.</strong> A sideways phone is treated as a computer (no touch controls, keyboard hints instead), and upright the swamp is a thin strip. The joystick also never worked: its input was wiped every frame.</li>
+  <li><strong>The whole game runs twice as fast on 120 Hz screens</strong> (many newer phones and monitors), because it moves once per screen refresh. It will run at the same speed everywhere.</li>
+  <li><strong>The Start button overlaps the logo</strong> on a computer, and <strong>the logo is squashed</strong> on a phone.</li>
+  <li><strong>Frogs can drop straight onto the snake</strong> at the start of a wave. They'll still rain down across the swamp, just not right on top of you.</li>
+  <li><strong>The next wave can arrive while paused.</strong> The 2-second breather between waves will freeze with pause.</li>
+  <li><strong>Slow first load on phones.</strong> The pictures are much bigger than they're ever drawn (about 20 MB in all). They'll be shrunk to the size they're shown at: same pictures, a fraction of the download.</li>
+  <li><strong>Poison dart frogs</strong> use a colour effect that's slow in big swarms and missing on some iPhones. Their colours will be prepared once, up front.</li>
+</ul>
+</section>
+
+<section class="col">
+<h2>Added</h2>
+<ul>
+  <li><strong>Sound effects for every action</strong>, cartoony to sit with the swampy music. In a swarm, one whip into a dozen frogs plays one punchy hit, not a wall of noise.</li>
+  <li><strong>A wave banner</strong>, "WAVE 2 · 100 FROGS!", during the breather between waves, so the jump to 100 lands as the gag it is.</li>
+  <li><strong>A best score</strong>, saved, on the title and game-over screens, with a "New best!" flash.</li>
+  <li><strong>A "Sound on?" nudge</strong> on the title screen. The game still starts muted, but now you can tell it has sound.</li>
+  <li><strong>Hit feedback that scales to a swarm:</strong> a tiny freeze when an attack lands, one combined score pop-up per attack ("+340 ×12"), a little shake when you're hurt, and the game's own unused hit sparkle and combo star brought into play.</li>
+  <li><strong>Install it like an app</strong>, with an icon, and play it offline.</li>
+  <li><strong>Pixel-style buttons and icons</strong> in place of today's emoji, which look different on every phone.</li>
+</ul>
+<h3>New pictures, made from the snakes themselves</h3>
+<p>No new art is drawn by an image generator. The touch buttons and the app icon are built from Jade's and Blaze's own sprites, so they're exactly on-model. The buttons switch to Blaze when you pick Blaze.</p>
+<div class="icons">
+  <div class="icon"><div class="disc"><img src="img/icon_roll.png" alt="Roll button icon: Jade curled into a ball"></div>Roll</div>
+  <div class="icon"><div class="disc"><img src="img/icon_whip.png" alt="Whip button icon: Jade lashing out"></div>Whip</div>
+  <div class="icon"><div class="disc"><img src="img/icon_roll_blaze.png" alt="Roll button icon for Blaze"></div>Roll (Blaze)</div>
+  <div class="icon"><div class="disc"><img src="img/icon_whip_blaze.png" alt="Whip button icon for Blaze"></div>Whip (Blaze)</div>
+  <div class="icon"><img class="sq" src="img/app_icon.png" alt="App icon">App icon</div>
+  <div class="icon"><img class="sq" src="img/turn_phone.png" alt="Jade on a phone with a turn arrow">Turn your phone</div>
+</div>
+</section>
+
+<section class="col">
+<h2>Sounds</h2>
+<div class="scroll"><table>
+  <thead><tr><th>When</th><th>Sound</th></tr></thead>
+  <tbody>
+    <tr><td>Whip</td><td>a quick wet tongue "thwip"</td></tr>
+    <tr><td>Roll</td><td>a spinning whoosh</td></tr>
+    <tr><td>An attack hits</td><td>a cartoon thwack</td></tr>
+    <tr><td>A frog is beaten</td><td>a short squeaky croak, deeper for the big frogs</td></tr>
+    <tr><td>The snake enters or leaves the water</td><td>a small plop (frogs stay quiet)</td></tr>
+    <tr><td>Jump, land on a pad</td><td>a springy boing, a soft leafy pat</td></tr>
+    <tr><td>You're hurt</td><td>a hiss and a thump</td></tr>
+    <tr><td>A wave arrives</td><td>a swampy horn and bullfrog swell</td></tr>
+    <tr><td>Combo 5, 10, 20…</td><td>a rising sparkle</td></tr>
+    <tr><td>Game over</td><td>a cheeky "wah-wah, ba-dum-tss"</td></tr>
+    <tr><td>New best</td><td>a short cheerful fanfare</td></tr>
+    <tr><td>Buttons</td><td>a soft click</td></tr>
+  </tbody>
+</table></div>
+<p>The two music tracks stay, with smaller files, and now loop cleanly: they skip the intro and the ending on each repeat, instead of the song finishing and restarting.</p>
+</section>
+
+<section class="col">
+<h2>Open questions</h2>
+<div class="note q">
+  <p><strong>Music under the parade?</strong> Today the game-over parade plays in silence. The plan is a short "wah-wah" sting, then the title music softly under the parade, to make it the victory lap it looks like. Keep it silent instead?</p>
+</div>
+<div class="note q">
+  <p><strong>The stick near the left edge.</strong> While your thumb is down, the stick's see-through circle can sit over the leftmost pad (your thumb is there anyway). It fades when the snake is underneath. If that still feels crowded on a real phone, the fallback is a smaller stick that shows only its outline.</p>
+</div>
+</section>
+
+<section class="col">
+<h2>How big a job it is</h2>
+<p>No new levels, enemies or characters. The work is in the code:</p>
+<ul>
+  <li>the game screen re-laid out for phones (title, pause and game over too, upright and sideways);</li>
+  <li>touch input rebuilt;</li>
+  <li>13 sound effects made and mixed, and the music looped;</li>
+  <li>a steady game speed on every screen;</li>
+  <li>saving, install-as-app and offline play;</li>
+  <li>pictures shrunk, and the icons above.</li>
+</ul>
+<p>Riskiest: keeping the swarm smooth on phones at a thousand frogs; fitting the buttons beside iPhone notches; music on iPhones (only fully checkable on a real one); and keeping every quirk and the feel exactly the same.</p>
+</section>
+
+<section class="col">
+<h2>Done means</h2>
+<ul class="checklist">
+  <li>It plays on computers, sideways phones, upright phones and tablets, with no errors.</li>
+  <li>Every quirk above is still there: the wave counts, the swarm, P to unpause, starting muted.</li>
+  <li>With the snake on the first or last pad, no button covers it or any pad.</li>
+  <li>Stick and buttons work together with several fingers.</li>
+  <li>The game runs at the same speed on 60 Hz and 120 Hz screens, and stays smooth at wave 10.</li>
+  <li>Every sound plays when it should, and a swarm never turns into noise.</li>
+  <li>Pausing, rotating, switching apps or mashing buttons never gets the game stuck.</li>
+  <li>The best score is saved; it installs as an app and works offline.</li>
+  <li>Last, a check by hand on a real phone: the feel of the controls, sound with the silent switch on, and the music looping.</li>
+</ul>
+</section>
+
+<footer>
+  Game design: Sera Galvin &amp; Rich Conlan. Pixel art: ChatGPT with hand edits. Music: "Slither and Slide" (Suno). This plan was made with gamegen.
+</footer>
+
+</div>
+</body>
+</html>
