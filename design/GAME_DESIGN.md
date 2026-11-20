@@ -22,6 +22,7 @@ Pick Jade or Blaze and hold a swamp full of lily pads against ever-bigger waves 
   - Add a saved best score (the only new "feature"): shown on the title and game-over screens.
   - Sound effects are new; music stays the original two Suno tracks, re-encoded smaller and looped cleanly.
   - Images are shrunk to the size they're drawn at (same pictures, much smaller files), so the game loads fast on phones.
+  - No wave banner and no "Sound on?" nudge (the person's call: starting muted is normal, and the HUD already shows the wave).
   - Extra keys Z/J = Roll and X/K = Whip, because 0 and 1 are a stretch on laptops. 0 and 1 still work.
 
 ## The player's fantasy
@@ -31,7 +32,7 @@ A small, cocky bayou snake with a lot of style, holding the swamp against a frog
 ## Core loop
 
 - **10 seconds:** hop between bobbing pads, roll into a frog or whip one off a pad, dodge the counter-leap, keep the combo alive.
-- **1 minute:** a wave. Clear every frog, a 2-second breather with a wave banner, the next wave lands bigger.
+- **1 minute:** a wave. Clear every frog, a 2-second breather, the next wave lands bigger.
 - **Session:** a run ends when your health hits zero. The parade replays every frog you beat, you see your score against your best, and Play Again is one press away. Share links let you brag.
 - **The mechanic it lives or dies by:** roll and whip feeling punchy and readable in a crowd. That's why sound and hit feedback are this finish's main additions, with swarm limits so they stay punchy at 1,000 frogs.
 
@@ -100,15 +101,14 @@ The 2-second breather between waves becomes 120 ticks counted in the update (tod
 
 - Lose: health 0, then the game-over screen with the parade (unchanged). The 1 s delay before it (today a `setTimeout` in `gameOver()`) becomes 60 ticks, cancelled by `startGame()`; Enter is ignored while the screen is still `game`.
 - No win: it's a score chase.
-- Saved (localStorage, key `snakeStyle`, versioned JSON): best score, best waves, the last snake picked, mute and volumes (the existing `snakeStyleAudioMuted` / `snakeStyleVolumes` keys are read once and moved in), whether the player has made a sound choice, and the portrait "play anyway" choice. Reads are wrapped so a bad value never breaks the game.
+- Saved (localStorage, key `snakeStyle`, versioned JSON): best score, best waves, the last snake picked, mute and volumes (the existing `snakeStyleAudioMuted` / `snakeStyleVolumes` keys are read once and moved in), and the portrait "play anyway" choice. Reads are wrapped so a bad value never breaks the game.
 
 ## Screens
 
-- **Title:** logo, Jade and Blaze (selectable), Start, best score, How to play (collapsible), speaker. Fixed: Start no longer overlaps the logo; the logo never squashes. Until the player has made a sound choice (saved), the speaker pulses with a small "Sound on?" label.
+- **Title:** logo, Jade and Blaze (selectable), Start, best score, How to play (collapsible), speaker. Fixed: Start no longer overlaps the logo; the logo never squashes.
 - **How to play:** controls for the device you're on (keyboard or touch), tips. Text otherwise unchanged; the 💫 / ⚡ bullets become a tiny roll icon and `ui_combo_star`.
 - **Gameplay HUD:** as above on touch. Desktop keeps today's layout and keyboard hint bar.
 - **Pause:** "PAUSED", Resume, Return to Title, mute. Music pauses. On phones, Resume starts a 3-2-1 countdown (ticks, ~0.5 s each) before play continues; inputs still held at "go" count as held from "go" (no stale latches); the pause button during the countdown cancels back to Pause. Desktop resumes at once with P/Escape, as now.
-- **Wave banner (new, code-drawn):** during the breather, "WAVE N · 100 FROGS!" in logo yellow #f2d33a with the dark outline, centred over the sky, slides in and out; plays `sfx_wave`. Multiwave shows "WAVES A–B".
 - **Game over:** as now (score, waves, frog tally, parade with replay/speed, Share, Play Again, Return to Title), plus "Best: N" and a "New best!" flash.
 - **Shared result:** as now (opened from a share link), any orientation.
 - **Turn your phone:** portrait overlay on touch devices, only during gameplay (see Controls).
@@ -154,7 +154,7 @@ Swarm rules (one attack can hit dozens of frogs; feedback is per attack, not per
 | Jump | springy boing-lite | snake leaves the ground or water by jumping; also a title snake's jump |
 | Land on pad | soft leafy pat | the snake goes from not on a pad to on a pad (same check and 10-tick guard as splash) |
 | Player hurt | snake hiss + thump | snake takes damage |
-| Wave start | swampy horn / bullfrog swell | wave banner appears |
+| Wave start | swampy horn / bullfrog swell | the next wave starts (after the breather; no banner) |
 | Combo milestone | rising sparkle chime | combo reaches 5, 10, 20, then every +10 |
 | Game over | cheeky "wah-wah ba-dum-tss" | game-over screen opens |
 | New best | short cheerful fanfare | "New best!" flash |
@@ -207,7 +207,7 @@ New:
 Work within the original code's structure (fix and extend, refactor only what blocks the work):
 
 - **Files:** `game/index.html`, `game/config.js`, `game/game.js`, `game/style.css`, plus new `game/audio/sfx/*`, `game/graphics/ui/*` (new icons), `game/manifest.webmanifest`, `game/sw.js` (gamegen's template plus Range support, below), app icons, `game/social-card.jpg`. No `other-devices.js` (the game is for both). `package.json`'s `npm start` serves `game/`.
-- **Game loop:** one `requestAnimationFrame` loop for everything (game, parade, title snakes). Today `update()` runs once per drawn frame (so 120 Hz plays twice as fast), the title and parade run their own rAF loops, and `startGame()` starts another `gameLoop()` each time. New: a fixed 60-ticks-a-second step with an accumulator (feel at 60 Hz unchanged), gaps clamped to 5 ticks, a global tick counter, the previous rAF id cancelled before any restart, auto-pause on `visibilitychange`/blur. All timers that affect play (wave breather, death delay, countdown, hit pause, banner) count ticks, not `setTimeout`. Music is never started from the loop: only on screen changes, unmute and game over (see Audio).
+- **Game loop:** one `requestAnimationFrame` loop for everything (game, parade, title snakes). Today `update()` runs once per drawn frame (so 120 Hz plays twice as fast), the title and parade run their own rAF loops, and `startGame()` starts another `gameLoop()` each time. New: a fixed 60-ticks-a-second step with an accumulator (feel at 60 Hz unchanged), gaps clamped to 5 ticks, a global tick counter, the previous rAF id cancelled before any restart, auto-pause on `visibilitychange`/blur. All timers that affect play (wave breather, death delay, countdown, hit pause) count ticks, not `setTimeout`. Music is never started from the loop: only on screen changes, unmute and game over (see Audio).
 - **Smooth at 90/144 Hz:** draw interpolation, done cheaply in `render()`: each tick stores `prevX/prevY` on the snake, frogs, pads, particles and parade frogs; the draw pass sets x/y to the blend and restores them after. Snap (no blend) on spawn or moves over 100 px.
 - **Scaling:** `viewport-fit=cover` in the viewport tag; heights use `100dvh` (fallback `visualViewport.height`), not `100vh`. Desktop: canvas fits the space at 2:1, letterboxed, layout unchanged. Touch landscape: canvas top-anchored at the scale in Controls (keeps logical y 500 above the buttons), HUD and controls overlay it. DPR on all three canvases, with the context transform re-applied after every resize. Recompute on `resize`, `orientationchange` and `visualViewport` resize.
   - Safe areas: insets are read from CSS variables that default to `env(safe-area-inset-*)`. Test-only `?insets=L,T,R,B` overrides them (Playwright always sees 0).
@@ -248,7 +248,7 @@ Never cut: landscape phone play with big arena, touch controls clear of the play
 
 ## Effort and cost estimate
 
-- **Effort:** no new content. One game screen re-laid out for phones (plus title, pause and game-over fitted to phone sizes, portrait included), a portrait overlay, an input rewrite for touch, Web Audio for effects plus streamed music routed through it with measured loop points, a Range-aware service worker, a wave banner, saving, install/offline, image shrinking, icons composed from the person's sprites, a single fixed-timestep loop with interpolation, pre-baked hues. Riskiest: the swarm's frame rate on phones; touch controls in a narrow strip next to iPhone insets; streamed music and crossfades on iPhone Safari (only checkable on the person's phone); keeping every quirk and the feel exactly the same after the timestep change.
+- **Effort:** no new content. One game screen re-laid out for phones (plus title, pause and game-over fitted to phone sizes, portrait included), a portrait overlay, an input rewrite for touch, Web Audio for effects plus streamed music routed through it with measured loop points, a Range-aware service worker, saving, install/offline, image shrinking, icons composed from the person's sprites, a single fixed-timestep loop with interpolation, pre-baked hues. Riskiest: the swarm's frame rate on phones; touch controls in a narrow strip next to iPhone insets; streamed music and crossfades on iPhone Safari (only checkable on the person's phone); keeping every quirk and the feel exactly the same after the timestep change.
 - **Cost (forecast):**
   - 13 sound effects × ~2 tries × ~$0.12 ≈ **$3.10** (the only generated spend)
   - Icons, turn-phone and app icon composed in code from the person's sprites: **$0**

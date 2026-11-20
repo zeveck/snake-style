@@ -9,6 +9,9 @@
 5. `/gamegen --plans` (run from snakez, whose .env has GAMEGEN_PLANS=synapticnoise.com/plans)
 6. "But synapticnoise.com is served publicly for the domain. It can serve the assets fine. Just not as links to github?"
 7. "yes" (approving the plans page card)
+8. "\"Turn your phone sideways to play\" looks awkward because \"play\" wraps."
+9. "* A wave banner, \"WAVE 2 · 100 FROGS!\", during the breather between waves, so the jump to 100 lands as the gag it is. no, don't add this banner"
+10. "\"A \"Sound on?\" nudge on the title screen. The game still starts muted, but now you can tell it has sound.\" seems weird? Starting muted just seems normal these days"
 
 ## Settings
 
@@ -51,7 +54,7 @@ Plans page: yes. Card "Planned" on https://synapticnoise.com/plans/, linking to 
 
 ## Design shared
 
-https://claude.ai/artifact/6WvSHWnyusdMWQWUR3sM6J (slug 2cab3196-5508-4464-998e-e4c485137733, version 1795163169-050b), as a page. Published from a copy in the session scratchpad; `design/share/` holds the same page. Private to the person until they share it. Read its comments first on `--continue`.
+https://claude.ai/artifact/6WvSHWnyusdMWQWUR3sM6J (slug 2cab3196-5508-4464-998e-e4c485137733, version 1795165170-d0fe), as a page. Published from a copy in the session scratchpad; `design/share/` holds the same page. Private to the person until they share it. Read its comments first on `--continue`.
 
 ## Where things stand
 
