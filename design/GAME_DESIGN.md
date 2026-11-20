@@ -80,7 +80,7 @@ Stick thresholds (so drift never jumps or drops):
 ### Phones: portrait
 
 - Title, game over and an opened share link render properly in portrait (logo at true proportions, buttons stacked). No overlay there.
-- When gameplay starts in portrait, or the phone is rotated to portrait mid-wave: the game auto-pauses and shows an overlay with the `turn_phone` picture (shown at 128 CSS px), "Turn your phone sideways to play", a smaller second line "Rotation lock on? Turn it off in Control Center.", and a quieter "Play upright anyway" button. Rotating back to landscape mid-run lands on the Pause screen (Resume → 3-2-1). If "Play upright anyway" was chosen (remembered), no overlay: the swamp spans the width at the top, and the stick and buttons sit in the empty space below it.
+- When gameplay starts in portrait, or the phone is rotated to portrait mid-wave: the game auto-pauses and shows an overlay with the `turn_phone` picture (shown at 128 CSS px), "Turn your phone / sideways to play" (always broken after "phone", so "play" never sits alone on a line), a smaller second line "Rotation lock on? / Turn it off in Control Center." (broken after the question), and a quieter "Play upright anyway" button. Rotating back to landscape mid-run lands on the Pause screen (Resume → 3-2-1). If "Play upright anyway" was chosen (remembered), no overlay: the swamp spans the width at the top, and the stick and buttons sit in the empty space below it.
 
 ### The title and game-over screens on phones
 
@@ -268,7 +268,7 @@ Never cut: landscape phone play with big arena, touch controls clear of the play
 - [ ] Speed: `ticks()` advances 60 ± 2 per second normally and with an uncapped rAF (Chromium `--disable-frame-rate-limit --disable-gpu-vsync`).
 - [ ] Wave 10 in headed Chromium with GPU, under 4× CDP CPU throttle: average update+render < 12 ms and < 5% of rAF intervals over 20 ms (`perf()`).
 - [ ] The game can always go on, even when played wrong ("No soft-locks" in review-roles.md): pausing mid-jump, pausing during the wave breather, pausing during the countdown, rotating mid-wave, hiding the tab, mashing every button.
-- [ ] Every screen looks finished at every targeted size, from the first load: Start never overlaps the logo, the logo is never squashed (and still 461 wide after downscaling), nothing is cut off, no emoji glyphs remain.
+- [ ] Every screen looks finished at every targeted size, from the first load (no single word left alone on a line in headings and overlay text): Start never overlaps the logo, the logo is never squashed (and still 461 wide after downscaling), nothing is cut off, no emoji glyphs remain.
 - [ ] After unmuting: music and every listed sound play at the listed moments; roll sounds are audible over the wave-2 music at default sliders; a roll through 30+ frogs gives one hit pause, one pop-up and at most 3 croaks; frogs entering water make no splash; music loops with no intro repeat or silence gap (`seekMusic` to just before body end, `audioState().music.loops` increments); mute (button and M) and the volume sliders work and are remembered.
 - [ ] Music plays with `?sw=1` after a reload (served by the service worker, Range requests answered 206).
 - [ ] Best score is saved and shown.

@@ -19,7 +19,7 @@ html,body{margin:0;background:#000;font-family:"Courier New",monospace;overflow:
 .line{position:absolute;left:43px;width:725px;border-top:1px dashed rgba(255,80,80,.9)}
 .portrait{position:relative;width:375px;height:812px;background:#14301a;overflow:hidden}
 .ov{position:absolute;inset:0;background:rgba(10,25,12,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#f2d33a;text-align:center;gap:10px}
-.ov img{width:128px}.ov b{font-size:20px}.ov p{color:#d8e8cf;font-size:13px;margin:0 30px}
+.ov img{width:128px}.ov b{font-size:22px;line-height:1.3;text-wrap:balance}.ov p{color:#d8e8cf;font-size:13px;margin:0 30px}
 .ov button{margin-top:12px;background:none;border:2px solid #6abf4b;color:#cfe7c2;border-radius:8px;padding:8px 14px;font-family:inherit}
 </style></head><body>
 <div id="land" class="phone">
@@ -34,7 +34,7 @@ html,body{margin:0;background:#000;font-family:"Courier New",monospace;overflow:
 </div>
 <div id="port" class="portrait" style="display:none">
   <div style="position:absolute;top:60px;left:0;width:375px;height:188px;background:url(raw_wave2_left.png) 0 0/100% 100%"></div>
-  <div class="ov"><img src="turn_phone.png"><b>Turn your phone sideways to play</b><p>Rotation lock on? Turn it off in Control Center.</p><button>Play upright anyway</button></div>
+  <div class="ov"><img src="turn_phone.png"><b>Turn your phone<br>sideways to play</b><p>Rotation lock on?<br>Turn it off in Control Center.</p><button>Play upright anyway</button></div>
 </div>
 <script>
 const q=new URLSearchParams(location.search);
