@@ -12,11 +12,18 @@
 8. "\"Turn your phone sideways to play\" looks awkward because \"play\" wraps."
 9. "* A wave banner, \"WAVE 2 · 100 FROGS!\", during the breather between waves, so the jump to 100 lands as the gag it is. no, don't add this banner"
 10. "\"A \"Sound on?\" nudge on the title screen. The game still starts muted, but now you can tell it has sound.\" seems weird? Starting muted just seems normal these days"
+11. "What are you saying you'd fix?"
+12. "make a private repo for it and fix the link?"
+13. "\User should be able to publish a game but leave the repo private? Is there a way to do that now?"
+14. "The link opening only for me for private repos is fine."
+15. "This page isn't meant to be public public, just accessible."
+16. "The key was being consistent."
 
 ## Settings
 
 - From: `D:\LocalDev\ClaudeCode\snakez`, finish a copy, leeway little
 - Copy: `D:\LocalDev\ClaudeCode\snakez-finished` (own repo; git remote `original` points at the old folder, never pushed to)
+- GitHub: https://github.com/zeveck/snake-style, **private** (made before publishing so it stays private; `/gamegen --publish` keeps it private and serves the game publicly from it)
 - Read as: `--finish` with no folder = snakez (the folder it was run in); `--share-plan` = `--share-design page`; `--mockups` with no amount = $5
 - Platform: both (desktop + phones; phones landscape-first)
 - Target: web (plain HTML/JS, no build step)
@@ -50,7 +57,7 @@
 
 ## Plans page
 
-Plans page: yes. Card "Planned" on https://synapticnoise.com/plans/, linking to https://synapticnoise.com/plans/snake-style/ (served from the gallery repo zeveck/synapticnoise, which is private; the site is public, so the card links to the site, not GitHub). Plan files there: index.html (the shared page + links), BRIEF/GAME_DESIGN/REVIEW_LOG (prices and paths removed), README, img/. Gallery commit 8c13f9c. Update the card to "Built" / "Published" later.
+Plans page: yes. Card "Planned" on https://synapticnoise.com/plans/: Plan -> https://github.com/zeveck/snake-style/tree/main/design (private: opens for the person, which they said is fine; consistent with the other cards), Design -> https://synapticnoise.com/plans/snake-style/. The plans page is meant to be reachable by link, not advertised. Plan files also copied to the gallery at plans/snake-style/ (the Design page and its linked files). Gallery commit 6317777. Update the card to "Built" / "Published" later.
 
 ## Design shared
 
