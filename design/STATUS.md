@@ -5,6 +5,7 @@
 1. `/gamegen --leeway little --plan-only --share-plan --mockups --finish`
 2. "We'd like the finished version to work on phones too, ideally, but the screens were too small was the problem."
 3. "go" (approving the finish plan, including keeping the wave-2 jump to 100 frogs and limiting the Delete key to `?test`)
+4. "Yes, add music" (answering: title music softly under the game-over parade)
 
 ## Settings
 
@@ -42,14 +43,14 @@
 
 ## Design shared
 
-https://claude.ai/artifact/6WvSHWnyusdMWQWUR3sM6J (slug 2cab3196-5508-4464-998e-e4c485137733), as a page. Private to the person until they share it. Read its comments first on `--continue`.
+https://claude.ai/artifact/6WvSHWnyusdMWQWUR3sM6J (slug 2cab3196-5508-4464-998e-e4c485137733, version 1795163169-050b), as a page. Published from a copy in the session scratchpad; `design/share/` holds the same page. Private to the person until they share it. Read its comments first on `--continue`.
 
 ## Where things stand
 
 Plan only: stopped after the reviewed, shared design. Spent $0 of $20. Next: `/gamegen --continue` builds it.
 
 Open questions for the person (also on the shared page):
-- Title music softly under the game-over parade (planned), or keep it silent as today?
+- ~~Title music under the parade~~: decided, yes (request 4).
 - The floating stick's circle can sit over the leftmost pad while the thumb is down (it fades when the snake is under it); fallback is an outline-only smaller stick.
 
 Already made (in `.gamegen/candidates/`, $0): touch icons for Jade and Blaze, app icon, turn-phone picture. Playwright is installed in `.gamegen/tools/` (git-ignored) with capture scripts.

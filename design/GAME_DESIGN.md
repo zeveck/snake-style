@@ -140,7 +140,7 @@ Swarm rules (one attack can hit dozens of frogs; feedback is per attack, not per
 
 ## Audio direction
 
-- Music: the existing title and gameplay tracks (kept). Still starts muted as the original chose; one tap of the speaker turns sound on. They stay streamed (not decoded), re-encoded to ~128 kbps, with loop points found by measurement (see Tech plan). The original level trims (title 0.6, gameplay 0.5 of the music volume, game.js ~374–375) move into per-track GainNodes. Game over now plays `sfx_gameover`, then the title track at ~60% under the parade (today it is silent).
+- Music: the existing title and gameplay tracks (kept). Still starts muted as the original chose; one tap of the speaker turns sound on. They stay streamed (not decoded), re-encoded to ~128 kbps, with loop points found by measurement (see Tech plan). The original level trims (title 0.6, gameplay 0.5 of the music volume, game.js ~374–375) move into per-track GainNodes. Game over now plays `sfx_gameover`, then the title track at ~60% under the parade (today it is silent; confirmed by the person).
 - Effects: ElevenLabs sound effects, short and punchy, cartoony rather than realistic, so they sit with the Suno swamp music.
 - Consistency: every prompt ends with the same suffix: "cartoon video game sound effect, dry, no reverb, no music, no voice". Generate at 0.5–1 s (generator minimum). Loudness-normalise each file at that length, before cutting (short cuts are too brief to measure), in tiers relative to −16 LUFS, −1 dB peak: combat and stingers (whip, roll, hit, croak, hurt, wave, combo, game over, best) 0 dB; jump, land, splash −4 dB; click −8 dB. Then ffmpeg: trim lead silence to <10 ms, cut to length with a 5–10 ms fade. mp3 only.
 
