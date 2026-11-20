@@ -6,6 +6,9 @@
 2. "We'd like the finished version to work on phones too, ideally, but the screens were too small was the problem."
 3. "go" (approving the finish plan, including keeping the wave-2 jump to 100 frogs and limiting the Delete key to `?test`)
 4. "Yes, add music" (answering: title music softly under the game-over parade)
+5. `/gamegen --plans` (run from snakez, whose .env has GAMEGEN_PLANS=synapticnoise.com/plans)
+6. "But synapticnoise.com is served publicly for the domain. It can serve the assets fine. Just not as links to github?"
+7. "yes" (approving the plans page card)
 
 ## Settings
 
@@ -17,6 +20,7 @@
 - Scope: small (finishing an existing arena game; no new levels)
 - Budget: $20 (default); mock pictures $5 of it
 - Rounds: 2
+- From .env: publish domain synapticnoise.com, gallery zeveck/synapticnoise, making-of on, DNS godaddy; plans page synapticnoise.com/plans (set in snakez/.env; add GAMEGEN_PLANS to this folder's .env too)
 - Plan only: yes (stop after the reviewed, shared design)
 - 3D: no
 - Credit: Rich Conlan (from GAMEGEN_CREDIT). The game's own credits also name Sera Galvin & Rich Conlan as designers; keep that.
@@ -40,6 +44,10 @@
 - [ ] Final review
 - [ ] Polish pass
 - [ ] Wrap up
+
+## Plans page
+
+Plans page: yes. Card "Planned" on https://synapticnoise.com/plans/, linking to https://synapticnoise.com/plans/snake-style/ (served from the gallery repo zeveck/synapticnoise, which is private; the site is public, so the card links to the site, not GitHub). Plan files there: index.html (the shared page + links), BRIEF/GAME_DESIGN/REVIEW_LOG (prices and paths removed), README, img/. Gallery commit 8c13f9c. Update the card to "Built" / "Published" later.
 
 ## Design shared
 
