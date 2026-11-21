@@ -11,7 +11,9 @@ Pick Jade or Blaze and hold a swamp full of lily pads against ever-bigger waves 
 - Platform: both. Desktop keyboard as now; phones with touch, landscape first.
 - Target: web (plain HTML and JavaScript, no build step), in `game/`.
 - Scope: small. A finish at leeway "little": no new levels, enemies, characters or mechanics.
-- Budget: $20 for generated art and audio ($5 of it allowed for the shared design's mock pictures; expected spend there is $0–0.25, see the asset list).
+- Budget: $30 for generated art and audio (raised from $20 when the build started; $0 was spent on the shared design's mock pictures).
+- Controller: yes (a PS5 DualSense by USB or Bluetooth, Xbox and others too). See "Controller" under Controls.
+- Report a bug: on (Ctrl+Shift+F, and a button in the pause and settings menus). It needs a public repo; this one is private, so until it goes public the button and shortcut stay hidden (built in and tested anyway).
 - Tools available: audiogen (ElevenLabs, Creator plan), nanogen (Gemini, optional mock frame only), Pillow, ffmpeg, Playwright as Node scripts via npx (no playwright-cli). imagegen2/anim8gen are not needed: every new picture is composed in code from the person's own sprites.
 - Credit: Rich Conlan (GAMEGEN_CREDIT). The existing credits ("Game Design: Sera Galvin & Rich Conlan") stay as they are.
 - Decisions made on the player's behalf:
@@ -56,6 +58,61 @@ A small, cocky bayou snake with a lot of style, holding the swamp against a frog
 | Instant death (test only) | Delete, only with `?test` | — |
 
 Keyboard hints show both keys, e.g. "Roll 0 / Z".
+
+### Controller (new)
+
+The whole game plays from a controller alone, title to parade and back. Buttons by position, shown with the last-used controller's own names (PlayStation ✕ ○ □ △ drawn as code shapes, never text; Xbox A B X Y and anything unknown; Nintendo by position as gamepad.md says).
+
+| Action | Controller (PlayStation / Xbox) |
+|---|---|
+| Move left / right | left stick (dead zone 0.25 by length) or d-pad |
+| Jump | ✕ / A, or d-pad up (hold bunny-hops, like ↑) |
+| Drop through pad / dive | d-pad down, or left stick down past 0.7 within 40° of straight down |
+| Roll | □ / X, or R1 / RB (hold repeats every 45 ticks) |
+| Whip | ○ / B, or R2 / RT (past 0.5; hold repeats every 60 ticks) |
+| Pause / resume | Options / Menu (resumes at once, like P on desktop) |
+| Mute | Create / View |
+
+Stick up never jumps (a slightly-up push while running mustn't hop). Hint bar and How to play on a controller: "Move L-stick · Jump ✕ · Roll □ / R1 · Whip ○ / R2", with the tip "Hold ✕ to hop and use R1 / R2 to attack at the same time."
+
+**Reading it.** `pollPad()` runs once per animation frame on every screen and in every state (title, play, paused, countdown, game over, form open), never inside the gameplay tick. It keeps button states and makes two kinds of edges: menu edges, used at once by the top focus layer; and gameplay edges, which build up (`pressedSinceLastTick`) until the next unpaused tick uses them, so a press on a frame with no tick is never lost. First connected pad only.
+
+**Menu buttons never leak into play.** A pad button that a menu used, or that is held when play starts or resumes (Start, Play Again, Resume, closing the form or settings), counts for nothing in play until it's released: no edge, not held. The same rule covers Enter/Space/P for keyboard. A controller player on a touch device resumes at once like desktop (the countdown is for touch input only).
+
+**Focus.** A virtual focus ring (not DOM `.focus()`, so arrow keys never also nudge a slider or pick a snake): each layer is an ordered list of elements; hidden ones are skipped; the focused one gets a bright yellow #f2d33a outline; ✕ calls `element.click()`; ○ is back. Stick/d-pad moves it (first move at once, repeat after 350 ms, then every 120 ms). The ring is shown only while the pad is the last input. Keyboard and mouse behave as today. When a layer closes, focus returns to what opened it.
+
+| Layer | Items, in order | Starts on | ○ (back) |
+|---|---|---|---|
+| Title | Jade / Blaze row (left/right picks, as now), then up/down to Start, How to play, Settings | Start | — |
+| How to play (open) | Close (d-pad up/down scrolls the text) | Close | close |
+| Settings (the volume menu) | Overall, Music, Sound FX sliders (left/right adjusts by 5), Vibration on/off, Report a bug (when shown), Close | Overall | close |
+| Pause | Resume, Settings, Report a bug (when shown), Return to Title | Resume | resume |
+| Game over | row 1: parade speed, parade replay; row 2: Share, Return to Title, Play Again (left/right within a row, up/down between rows) | Play Again (after the mash guard) | nothing (a whip-mash never leaves the screen) |
+| Turn-your-phone overlay | Play upright anyway | that | — |
+
+**Settings everywhere.** A "Settings" button on the title and on the pause screen opens the volume menu as a layer, which gains a Close button. Right-click / long-press on the speaker still open it. Opening it during a wave always pauses first (through `pauseGame`).
+
+**Sound needs a key or a click once.** Browsers don't count controller presses as permission to play sound (the activation events are key, mouse and touch only), and the same goes for Share's clipboard. So: when Create (mute) or Start is pressed by pad while the AudioContext can't be unlocked yet (`navigator.userActivation.hasBeenActive` false), the title and pause show a small line "Press any key or click once to turn on sound", and the speaker stays muted (it never shows "on" while silent). Share picked by pad shows the link on screen (selectable) if copying fails.
+
+- The game-over mash guard (0.8 s, and anything already held) covers pad buttons too.
+- "Press any button" shows beside "Press Enter" on the title until a controller has been seen.
+- Prompts switch to keys the moment a key is pressed, and back to the pad when it's used: whatever was touched last.
+- Unplugged mid-wave while the pad was the last input: pause with "Controller disconnected" on the pause screen; the line clears on reconnect or any key.
+- Rumble: a short one on getting hurt and on a boss frog defeat, sharing the 1.5 s limit with screen shake; a "Vibration" on/off toggle in Settings, saved (it also covers phone vibration).
+- A How to play note when the pad's `mapping` isn't `'standard'`: "Controllers work best in Chrome or Edge."
+- `__game.state()` gains `input: 'keyboard' | 'touch' | 'gamepad'`, `padId`, `focus: {layer, id}`, `vibration`, and `rumbles` (a count).
+
+### Pausing (one way in, one way out)
+
+`pauseGame(reason)` does nothing if already paused; otherwise it pauses, keeps the last game frame, calls `gameReport.snapshot()`, and shows the pause screen. `resumeGame()` does nothing while the bug form is open, then hides the pause screen, calls `gameReport.resumed()`, and (touch only) runs the countdown. P, Escape and Options call a toggle made of these two; blur, visibility, rotation, disconnect, Settings during a wave and the report shortcut call `pauseGame`. The old "tap anywhere on the pause screen resumes" goes: on phones the Resume button does it (taps on Settings, Report or Return to Title never resume).
+
+### Report a bug (new)
+
+- gamegen's bundled gh-feedback form (`game/vendor/gh-feedback.js`, `report.js`), dark theme, accent #f2d33a, in the game's font. `setup({ game: 'Snake Style', key: 'snakeStyle', visibility: 'on', state, pause: pauseGame, grab, releaseAll })`.
+- "Report a bug" button in the pause menu and in Settings, styled like the other buttons, in the focus lists. Never over the play area. Picking it from Settings during play pauses first.
+- Ctrl+Shift+F opens it from anywhere (the game doesn't use Ctrl or Shift).
+- Only shown once the repo is public (it files issues in the game's repo from the player's own GitHub account). How to play lists "Ctrl+Shift+F: report a bug" only when `gameReport.shown()`, checked as it opens: no dead shortcut on screen.
+- While the form is open, the game's keys, pointers and touches return first thing, and the pad only watches ○ / B, which closes the form (the game stays paused, and that press counts as held-from-before).
 
 ### Phones and tablets: landscape (the main way)
 
@@ -105,10 +162,10 @@ The 2-second breather between waves becomes 120 ticks counted in the update (tod
 
 ## Screens
 
-- **Title:** logo, Jade and Blaze (selectable), Start, best score, How to play (collapsible), speaker. Fixed: Start no longer overlaps the logo; the logo never squashes.
+- **Title:** logo, Jade and Blaze (selectable), Start, best score, How to play (collapsible), Settings, speaker. Fixed: Start no longer overlaps the logo; the logo never squashes.
 - **How to play:** controls for the device you're on (keyboard or touch), tips. Text otherwise unchanged; the 💫 / ⚡ bullets become a tiny roll icon and `ui_combo_star`.
 - **Gameplay HUD:** as above on touch. Desktop keeps today's layout and keyboard hint bar.
-- **Pause:** "PAUSED", Resume, Return to Title, mute. Music pauses. On phones, Resume starts a 3-2-1 countdown (ticks, ~0.5 s each) before play continues; inputs still held at "go" count as held from "go" (no stale latches); the pause button during the countdown cancels back to Pause. Desktop resumes at once with P/Escape, as now.
+- **Pause:** "PAUSED", Resume, Settings, Report a bug (when shown), Return to Title (see "Pausing"). Music pauses. On phones, Resume starts a 3-2-1 countdown (ticks, ~0.5 s each) before play continues; inputs still held at "go" count as held from "go" (no stale latches); the pause button during the countdown cancels back to Pause. Desktop resumes at once with P/Escape, as now.
 - **Game over:** as now (score, waves, frog tally, parade with replay/speed, Share, Play Again, Return to Title), plus "Best: N" and a "New best!" flash.
 - **Shared result:** as now (opened from a share link), any orientation.
 - **Turn your phone:** portrait overlay on touch devices, only during gameplay (see Controls).
@@ -253,7 +310,8 @@ Never cut: landscape phone play with big arena, touch controls clear of the play
   - 13 sound effects × ~2 tries × ~$0.12 ≈ **$3.10** (the only generated spend)
   - Icons, turn-phone and app icon composed in code from the person's sprites: **$0**
   - Mock-ups composed in code from captures: **$0**. Optional empty nanogen phone-in-hand frame ≈ **$0.05–0.25**
-  - **Total ≈ $3.10–3.40 of $20.**
+  - Controller and Report a bug: code only, **$0**
+  - **Total ≈ $3.10–3.40 of $30.**
 
 ## Definition of done
 
@@ -273,5 +331,7 @@ Never cut: landscape phone play with big arena, touch controls clear of the play
 - [ ] Music plays with `?sw=1` after a reload (served by the service worker, Range requests answered 206).
 - [ ] Best score is saved and shown.
 - [ ] Installs as an app (icon check by eye at 32 px and maskable) and works offline.
+- [ ] Controller (pretend pad, gamepad.md): wave 1 played and the whole loop title → game → pause → Settings → game over → title by controller alone, checked with `state().focus`; starting focus per the table; PlayStation, Xbox and Switch Pro (`057e`) names drawn correctly; prompts switch with the last input; unplugging pauses with the message; resuming with ○ or Options and starting with ✕ give no whip or jump (`__game.input()`); with only the pad, sound stays muted with the "press any key" line; a non-standard `mapping` (test wraps `getGamepads`) shows the Chrome/Edge note; rumble calls counted through a stub `vibrationActuator`, none with Vibration off.
+- [ ] Report a bug: hidden with an empty repo (no button, no shortcut, not mentioned in How to play); with a test repo set, opens from the pause menu (mouse, keyboard, controller) and Ctrl+Shift+F, keys don't reach the game while typing, ○ closes it, never opens during play, fits a phone.
 - [ ] Real-phone checks by the person: touch feel, sound with the silent switch on, and music looping past its first loop on their iPhone.
 - [ ] The original snakez folder is untouched.

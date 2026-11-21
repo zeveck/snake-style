@@ -18,6 +18,7 @@
 14. "The link opening only for me for private repos is fine."
 15. "This page isn't meant to be public public, just accessible."
 16. "The key was being consistent."
+17. `/gamegen --continue https://github.com/zeveck/snake-style/tree/main/design --budget 30 --controller --feeback on` (run in a dev container at /workspaces/gg-test4; `--controller` read as `--gamepad`, `--feeback on` as `--feedback on`)
 
 ## Settings
 
@@ -28,7 +29,10 @@
 - Platform: both (desktop + phones; phones landscape-first)
 - Target: web (plain HTML/JS, no build step)
 - Scope: small (finishing an existing arena game; no new levels)
-- Budget: $20 (default); mock pictures $5 of it
+- Budget: $30 (from request 17; was $20 for the plan); mock pictures were $5 of it ($0 spent)
+- Gamepad: yes (request 17)
+- Feedback: on (request 17). The repo is private, so the button and shortcut stay off until the game's repo is public (feedback.md); built in anyway.
+- Build machine (request 17): dev container, clone at /workspaces/gg-test4/snake-style; `.env` is in the parent folder /workspaces/gg-test4, so generators run from there. playwright-cli ok, Pillow ok. The plan-time `.gamegen/candidates/` didn't come with the clone; the icons are in `design/share/img/` (app icon only 256 px there: remake at 1024 in code).
 - Rounds: 2
 - From .env: publish domain synapticnoise.com, gallery zeveck/synapticnoise, making-of on, DNS godaddy; plans page synapticnoise.com/plans (set in snakez/.env; add GAMEGEN_PLANS to this folder's .env too)
 - Plan only: yes (stop after the reviewed, shared design)
@@ -48,6 +52,8 @@
 - [x] Design review (2 rounds; 27 + 21 findings, all folded in; see REVIEW_LOG.md)
 - [x] Shared design with mock pictures (mock-ups composed in code from real captures, $0)
 - --- stops here (plan only); `/gamegen --continue` builds ---
+- [x] Continue (request 17): shared design had no comments; setup check passes
+- [x] Controller + Report a bug added to the design, one review round (9 findings, all applied; REVIEW_LOG round 3)
 - [ ] Art and audio
 - [ ] Build
 - [ ] Play-test

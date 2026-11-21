@@ -110,3 +110,21 @@ New risks:
 - Mash guard (0.8 s) and auto-pause on rotation are small behaviour additions; title music under the parade is still to be confirmed with the person.
 
 Must-fix remaining: none believed.
+
+## Round 3 (build start, 2026-11-21): controller and Report a bug
+
+Added for request 17 (`--controller` → gamepad, `--feeback on` → feedback on). One round, Player + Builder, on the new parts only; findings applied by the lead (small, code-checked, overlapping), not a separate refiner.
+
+| Finding | From | Severity | Outcome |
+|---|---|---|---|
+| Pad presses don't unlock audio/clipboard (not activation events) | Player | must-fix | Applied: "press any key or click once" line, speaker never shows on while silent, Share shows link if copy fails |
+| Pad read inside the tick, which stops when paused / off the game screen | Builder | must-fix | Applied: `pollPad()` every frame, menu vs gameplay edges |
+| Volume menu (Vibration, Report) unreachable by pad; opening it mid-wave doesn't pause | Both | must-fix | Applied: Settings button on title and pause, Close button, pauses first |
+| Pause is a toggle; overlay tap resumes under the form | Builder | must-fix | Applied: `pauseGame`/`resumeGame`, overlay-wide tap removed |
+| Menu button leaks into play (○ resume whips, ✕ start jumps) | Both | should-fix | Applied: held-from-before rule for every menu exit |
+| Focus model, starting focus, game-over Play Again | Both | should-fix | Applied: virtual ring, per-layer table |
+| How to play lists a dead Ctrl+Shift+F | Player | should-fix | Applied: listed only when shown |
+| Pretend pad can't test mapping/rumble; no focus in state | Builder | should-fix | Applied: state fields, test wraps getGamepads, Switch Pro names check |
+| Hint for hop + attack with R1/R2 | Player | nice | Applied (cheap) |
+
+Converged: no open must-fix or should-fix.
