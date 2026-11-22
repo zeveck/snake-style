@@ -1645,3 +1645,22 @@ body.touch-mode.portrait[data-screen="game"] .wave-info { top: 54px; }
     #titleScreen .title-overlay > .title-links { flex-basis: 100%; }
     .title-best { font-size: 0.95rem; }
 }
+
+/* Title screen only: a small link to the gallery, beside the speaker */
+.corner-link {
+    position: fixed;
+    left: calc(max(10px, var(--sa-l)) + 62px);
+    bottom: calc(max(10px, var(--sa-b)) + 15px);
+    z-index: 1000;
+    font-family: 'Courier New', monospace;
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.6);
+    text-decoration: none;
+    background: rgba(10, 25, 14, 0.55);
+    padding: 3px 7px;
+    border-radius: 6px;
+    display: none;
+}
+.corner-link:hover, .corner-link:focus-visible { color: #f2d33a; text-decoration: underline; }
+body.ready[data-screen="title"] .corner-link { display: block; }
+@media (max-height: 420px), (max-width: 520px) { .corner-link { font-size: 0.7rem; } }

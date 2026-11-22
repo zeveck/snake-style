@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://snakestyle.synapticnoise.com/sitemap.xml

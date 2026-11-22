@@ -4,7 +4,7 @@
 
 Pick Jade or Blaze and hold a swamp full of bobbing lily pads against ever-bigger waves of leaping frogs: 5, then 100, then a thousand. Roll through them, whip them off the pads, chain hits for huge combos, and when the swarm finally wins, watch every frog you beat parade past.
 
-**Play locally** (see [Playing locally](#playing-locally)). No install. It works on a computer with a keyboard (or a controller), and on a phone held sideways.
+**[▶ Play Snake Style](https://snakestyle.synapticnoise.com/)** in your browser. No install. It works on a computer with a keyboard (or a controller), and on a phone held sideways.
 
 ![The Snake Style title screen: Jade and Blaze either side of the logo in a misty swamp](media/screenshots/title.png)
 
