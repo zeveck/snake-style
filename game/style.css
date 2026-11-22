@@ -1670,3 +1670,18 @@ body.ready[data-screen="title"] .corner-link { display: block; }
     background: linear-gradient(90deg, #7fe05a 0%, #6abf4b 100%);
     box-shadow: 0 0 10px #7fe05a, inset 0 0 6px rgba(255, 255, 255, 0.6);
 }
+
+.tip-heal { display: inline-block; width: 1.2em; text-align: center; color: #a6ff7a; font-weight: bold; font-size: 1.2em; text-shadow: 0 0 2px #1d3a1f; }
+
+/* How to Play: controls in the game's yellow, clearly apart from their action */
+.ctl-k { color: var(--yellow); }
+.for-touch .ctl-grid { column-gap: 18px; }
+.for-touch .ctl-grid .ctl-k { text-align: right; }
+/* Short landscape phones: controls and tips side by side, so nothing is below the fold */
+@media (max-height: 420px) and (min-width: 600px) {
+    .instructions-content { display: grid; grid-template-columns: auto auto; column-gap: 28px; align-items: start; justify-content: center; }
+    .instructions-content > * { grid-column: 1 / -1; }
+    .instructions-content > .controls-section { grid-column: 1; }
+    .instructions-content > .tips { grid-column: 2; grid-row: 2; align-self: start; }
+    .instructions-content > .tips p { text-align: left; }
+}
