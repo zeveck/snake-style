@@ -37,6 +37,10 @@
 28. `/gamegen --publish`
 29. `/gamegen --change give each snake a rare special move on a new button (C/2, △/Y, a third touch button) with its cooldown shown as a filling ring: Jade spits venom in a cone ahead (10 damage; frogs move and bite at half speed for 4 s, shown by a pulsing purple tint and drips; 12 s cooldown); Blaze rattles his tail (frogs nearby flee and can't bite for 2 s, frogs on his lily pad are knocked into the water; 10 s cooldown); keep poison frogs' colours as they are`
     - "We should file an issue to track it" → #5: Special moves: Jade's venom spit and Blaze's rattle (https://github.com/zeveck/snake-style/issues/5)
+30. "This should probably be a separate issue after, but another thought is that we could have a bonus timer per wave. You don't lose if it runs out, you just get a decent bonus for anything remaining on it if you finish the wave with it non-zero? It should be hard but not impossible to finish with a good bit still on the bonus timer? Doable or too fiddly?" → filed #6 (https://github.com/zeveck/snake-style/issues/6), to build after #5; #5's balance runs log per-wave clear times for tuning it.
+31. "No, the bonus timers should probably start with Wave 3?" → #6 decided: no timer on waves 1–2; timers from wave 3 on.
+32. "The bonus should be for how much time left, but you should probably be given more time as the wave gets harder." → #6 decided: bonus = points per second left (no extra wave multiplier); each wave's time limit grows with its difficulty, set per wave from measured clear times so every wave is about equally tight.
+33. "Sounds good. When all that is in have an agent do a sweep pass to make sure everything is looking good/complete." → plan: finish #5, build #6, then a fresh sweep agent (whole game, all sizes, keys/touch/pad), fix what it finds, report; publish only when asked.
 
 ## Settings
 

@@ -203,7 +203,7 @@ Each snake gets one rare special move on its own button: something you fight nor
 
 **Blaze: Rattle.** From `state === 'idle'`. On the start tick, every frog whose centre is within `RATTLE_RADIUS` (220) of Blaze's centre is caught; the expanding ring (rippling code arcs over 12 ticks) is only the picture. A caught frog gets `fleeing = RATTLE_TICKS` (120, 2 s) and one forced jump away from Blaze, now if grounded or on its next landing, with its own jump power (halved if envenomed) and the usual 2–5 px/tick spread; within 60 px of the arena's left or right edge it jumps toward the centre instead. After that its normal jump timer runs, still jumping away. While fleeing it never bites and its bite timer doesn't count (so they don't all bite at once when it ends). Knock-off: only when Blaze is standing on a pad; frogs standing on that same pad (centre over it) get `droppingThrough = true`, `vy = −6`, `vx = 4` away from Blaze, and fall into the water through the existing drop-through path. No damage. Blaze's tail shakes (his idle pose with a quick code wiggle at the tail end for about 0.4 s) and `sfx_rattle` plays. Airborne fleeing frogs show 2 small white motion ticks.
 
-**Cooldowns.** Venom `VENOM_COOLDOWN` 720 ticks (12 s); Rattle `RATTLE_COOLDOWN` 600 (10 s). Ready at the start of a run; count only while playing (pause and hit pause freeze them); keep running in the wave breather; reset on Play Again. A special fires on a fresh press only (holding the key never repeats it); a press in the last 15 ticks of the cooldown is kept and fires when ready. A press while recharging plays a soft "not yet" click (once per press, at most once a second).
+**Cooldowns.** Venom `VENOM_COOLDOWN` 960 ticks (16 s; tuned from 12 s after the balance runs: +1.08 waves vs the rattle's +0.67 at 12 s, +0.75 at 16 s); Rattle `RATTLE_COOLDOWN` 600 (10 s). Ready at the start of a run; count only while playing (pause and hit pause freeze them); keep running in the wave breather; reset on Play Again. A special fires on a fresh press only (holding the key never repeats it); a press in the last 15 ticks of the cooldown is kept and fires when ready. A press while recharging plays a soft "not yet" click (once per press, at most once a second).
 
 **Controls.** Keyboard C or 2. Controller △ / Y (top face button). Touch: a third round button in the **same row** as Roll and Whip, to their left: [Special][Roll][Whip], right-aligned, 8 px gaps, same size, same bottom and right offsets (it ignores the bottom inset like the others; right = `max(8px, safe-area-inset-right)`). That keeps every control below logical y = 500 and the left 40% free for the stick; the special being the farthest reach means it isn't hit while mashing Whip. In "Play upright anyway" it may stack above the pair, where there's room. Icons (code, from the snakes' sprites, `ui/icon_venom.png`, `ui/icon_rattle.png`), label "Venom" / "Rattle". The hint bar and How to Play name the move for the chosen snake (keys shown as "C" alone if the bar is tight at 800x600).
 
@@ -218,6 +218,22 @@ Each snake gets one rare special move on its own button: something you fight nor
 **Test hooks.** `state()` adds `special: {id, ready, ticksLeft}`, counts of `envenomed` and `fleeing` frogs, and `seed`. Under `?test`: `__game.readySpecial()`, `__game.spawnFrog(type, x, y)`.
 
 **Art and sound.** `sfx_venom` (a wet hissing spit) and `sfx_rattle` (a dry rattlesnake-tail rattle), audiogen, combat tier. Button icons, spit, ring, tints and drips in code.
+
+## Bonus timer (issue #6)
+
+From **wave 3** on (not waves 1–2), each wave gets a bonus timer. Running out costs nothing; the wave just gives no bonus. Clearing the wave with time left scores `BONUS_PER_SECOND × seconds left` (rounded to whole seconds, no extra wave multiplier: later waves give more time, so a quick finish there pays more by itself).
+
+**Time limit per wave** (`config.js`, `BONUS`): `limit = BASE_SECONDS + PER_SQRT × √(frogs / 100)` with BASE 20 and PER_SQRT 10: wave 3 (150 frogs) 32 s, 4: 34 s, 5: 36 s, 6: 37 s, 7: 40 s, 8: 42 s, 9: 47 s, 10: 52 s, 2000 frogs: 65 s. A `?multiwave` batch uses the batch's total frog count. Set from measured clear times (`.gamegen/wave-times.json`, the #5 balance runs): the bot's median clear finishes with about 1–3 s left at waves 3–6, its fastest with 15 s (a third to a half) left, so an average run just beats the clock and a strong one finishes with a good bit left.
+
+**Timing.** Starts when the wave's frogs land (with `spawnWave`/`spawnMultiWave`), counts play ticks only (pause and hit pause freeze it, the breather doesn't count because it starts with the next wave), stops on the tick the last frog dies. Nothing when the snake dies. Resets on Play Again.
+
+**Showing it.** A thin bar under the wave counter in the HUD (every layout; never over the arena's play band on phones), with the seconds left: yellow, then amber under 50%, red under 20%; it shows "0" and greys out when it runs out (no alarm sound, nothing punishing). On clearing with time left: a big "TIME BONUS +N" pop-up (kept, the power-up name style) and `sfx_best`-style flourish at low gain, or reuse `sfx_combo` (no new sound). Waves 1–2 show no bar.
+
+**Bonus size.** `BONUS_PER_SECOND` chosen so a strong finish (a third of the time left) is worth about 20–25% of a typical wave 3–5 score, measured from a few seeded runs' per-wave scores; round to a clean number. The game-over screen's score includes it (no separate line needed); the share link is unchanged.
+
+**Test hooks.** `state()` adds `bonus: {active, limit, left}` and `lastBonus`. Under `?test`, `__game.setBonusLeft(seconds)`.
+
+**Proof.** Waves 1–2 have no bar; wave 3's limit is 32 s; pause freezes it; clearing with time left adds exactly `BONUS_PER_SECOND × left` to the score and shows the pop-up; running out shows 0, greys the bar and the game carries on normally; Play Again resets; the HUD bar fits at 1280x720, 800x600, 852x393, 667x375 and upright with the text scanner clean; wave-1 bot replay and a whole run still pass.
 
 ## Win, lose and progress
 
