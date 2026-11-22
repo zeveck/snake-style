@@ -22,10 +22,10 @@ All images get downscaled in the build (size rule in GAME_DESIGN.md); none regen
 
 | ID | File | Tool | Tries | Cost | Verdict |
 |---|---|---|---|---|---|
-| icon_roll | `icon_roll.png` (+ `icon_roll_blaze.png`) | code (Pillow) from `jade_rolling` / `blaze_rolling` | 2 (flat yellow silhouette rejected: unreadable blob) | $0 | accepted |
-| icon_whip | `icon_whip.png` (+ `icon_whip_blaze.png`) | code (Pillow) from `jade_extended` / `blaze_extended` | 2 | $0 | accepted |
-| app_icon | `app_icon_1024.png`, `app_icon_maskable_1024.png` | code (Pillow) from `jade_idle` | 1 | $0 | accepted; reads at 32 px |
-| turn_phone | `turn_phone.png` | code (Pillow) from `jade_idle` + drawn phone/arrow | 2 | $0 | accepted for mock-ups; tidy the arrow head in the build |
+| icon_roll | `game/graphics/ui/icon_roll.png` (+ `icon_roll_blaze.png`) | code (Pillow) from `jade_rolling` / `blaze_rolling` | 2 (flat yellow silhouette rejected: unreadable blob) | $0 | accepted |
+| icon_whip | `game/graphics/ui/icon_whip.png` (+ `icon_whip_blaze.png`) | code (Pillow) from `jade_extended` / `blaze_extended` | 2 | $0 | accepted |
+| app_icon | `game/icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `favicon.png` (48), `favicon-32.png` | code (Pillow) from the full-size `jade_idle` (from git history) | 2 | $0 | remade at 1024 in the build; reads at 32 px; maskable keeps Jade in the safe zone |
+| turn_phone | `game/graphics/ui/turn_phone.png` (256) | code (Pillow) from `jade_idle` + drawn phone/arrow | 3 | $0 | redrawn in the build with a clean arrow head |
 
 ## Mock-ups (shared design only, in `design/mockups/`)
 

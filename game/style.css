@@ -1268,10 +1268,10 @@ body[data-snake="blaze"] .icon-jade { display: none; }
 #finalScore, #finalWave { margin: 6px 0; }
 .frog-counts { margin: 12px auto; }
 
-/* Landscape phones: everything fits without scrolling */
-@media (max-height: 520px) {
+/* Short windows and landscape phones: everything fits without scrolling */
+@media (max-height: 680px) {
     .game-over-content { margin-top: 0; }
-    .game-over-logo { width: auto; height: min(20vh, 90px); margin-bottom: 0; }
+    .game-over-logo { width: auto; height: min(18vh, 100px); margin-bottom: 0; }
     .game-over-scores-wrapper { margin: 4px 0; gap: 10px; }
     .game-over-snake-portrait { width: 48px !important; height: 48px !important; }
     .game-over-spacer { width: 48px; }
@@ -1369,3 +1369,14 @@ gh-feedback { font-family: 'Courier New', monospace; }
 @media (prefers-reduced-motion: reduce) {
     .combo-star.pulse, .new-best.flash, #paradeReplayBtn.rotating { animation: none; }
 }
+
+.keys { white-space: nowrap; }
+.control-hint { flex-wrap: wrap; justify-content: center; row-gap: 6px; }
+#desktopControls { max-width: calc(100vw - 140px); }
+/* The speaker never sits on the game-over buttons */
+#gameOverScreen .game-over-content { padding-bottom: 8px; }
+@media (max-height: 680px) {
+    body[data-screen="gameover"] .game-over-buttons { padding-left: 60px; padding-right: 60px; }
+}
+.hint-pair { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.control-hint { column-gap: 14px; }

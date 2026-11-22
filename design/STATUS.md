@@ -71,6 +71,12 @@ https://claude.ai/artifact/6WvSHWnyusdMWQWUR3sM6J (slug 2cab3196-5508-4464-998e-
 
 ## Where things stand
 
-Request 17 (2026-11-21): building. Design updated for controller + Report a bug (commit f39e568, images shrunk 21 → 2 MB). Running: sound effects (13, ≤$6), music loop points + 128 kbps re-encode, and the build (milestones 1–5). Spent so far: $0 (sounds pending) of $30.
+Request 17 (2026-11-22): build milestones 1–5 done (commits f35899c … see git log). Sound effects and music loop points are in. Checked in Chromium (headless):
+- 60 ticks/s, steady after two Play Agains; wave 1 cleared by keys (6.8 s) and by touch at 852x393 (7.4 s); recorded policy in design/solutions/wave-1.json + tools/bot-keys.js / tools/bot-touch.js.
+- Phone geometry measured at 852x393, 667x375, 812x375 (insets 44,0,44,21), 812x330, 1024x768: every control below logical y=500. Arena 768x384 / 667x333 / 725x362 / 617x308.
+- Controller loop by pretend pad (PS, Xbox, Switch names), focus ring per layer, no whip/jump leak, disconnect pause, rumble + Vibration off, non-standard note.
+- Report a bug with a test repo: pause button, Ctrl+Shift+F (also with a stalled loop), keys ignored while typing, Escape leaves it paused. Hidden with no repo.
+- Music loop seam (via ?sw=1, 206 answers): handed over at bodyEnd, loops=1. Offline play works. First load: "Loading…" then the title once.
+- Perf at wave 10 (headless, no GPU): update+render 2.1 ms avg; 10.0 ms under 4x CPU throttle. Headed-with-GPU rAF numbers not measurable here.
 
-Notes for the build: `package.json` start script must serve `game/`; tidy the turn-phone arrow head.
+Open: real-phone checks (touch feel, iPhone silent switch, music past first loop); headed GPU perf. Next: final review.
