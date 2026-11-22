@@ -203,7 +203,7 @@ Swarm rules (one attack can hit dozens of frogs; feedback is per attack, not per
 
 | Action | Sound | Plays when |
 |---|---|---|
-| Whip | quick wet tongue "thwip" | whip starts (each repeat while held) |
+| Whip | sharp cartoon whip crack with a short whoosh (issue #1: a crack, not a slurp) | whip starts (each repeat while held) |
 | Roll | spinning whoosh | roll starts (each repeat while held) |
 | Hit frog | cartoon thwack | an attack hits but doesn't defeat |
 | Frog defeated | short squeaky croak, pitch per type (boss deeper) | a frog is defeated (frogs make no other sound) |

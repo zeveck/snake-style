@@ -1,6 +1,6 @@
 # Assets
 
-Budget: $30 (raised from $20 at build, request 17). Spent so far: **$2.04**.
+Budget: $30 (raised from $20 at build, request 17). Spent so far: **$2.52**.
 
 ## Original (kept, the person's own; cost $0)
 
@@ -43,7 +43,7 @@ All in `game/audio/sfx/sfx_<name>.mp3`, 128 kbps; prompt suffix ", cartoon video
 
 | ID | Prompt (short) | Tries | Est. cost | Notes |
 |---|---|---|---|---|
-| sfx_whip | quick wet tongue lash, slurpy thwip | 1 | $0.12 | 0.44 s, −16 LUFS |
+| sfx_whip | single short whip crack: faint swish into a sharp crack (issue #1, replaced the slurpy original) | 1 + 4 | $0.60 | 0.31 s, −16 LUFS; peak 15 ms after onset (the old one took 192 ms) |
 | sfx_roll | one quick spinning whoosh | 2 | $0.24 | 0.55 s; take 1 cut off |
 | sfx_hit | punchy cartoon thwack | 1 | $0.12 | 0.29 s |
 | sfx_croak | single short squeaky croak | 1 | $0.12 | 0.37 s; pitched per type in game |
@@ -57,7 +57,7 @@ All in `game/audio/sfx/sfx_<name>.mp3`, 128 kbps; prompt suffix ", cartoon video
 | sfx_best | short cheerful fanfare | 1 | $0.12 | 1.20 s |
 | sfx_click | soft wooden UI tick | 1 | $0.12 | 0.13 s, −24 tier |
 
-**Sound total: $2.04.**
+**Sound total: $2.52** ($2.04 at build; $0.48 for the whip crack, issue #1).
 
 ## Music (original tracks, re-encoded)
 
