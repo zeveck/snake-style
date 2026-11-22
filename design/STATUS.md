@@ -30,6 +30,8 @@
 23. `/gamegen --fix #4 Jade swimming and rolling should read as a cobra (hood and yellow belly, like her whip pose); Blaze's whipping pose is missing his eye`
     - #4: Graphic polish (https://github.com/zeveck/snake-style/issues/4)
     - Earlier, in chat: "Jade swimming doesn't quite read cobra and jade rolling a little not. blaze whipping is missing eyes."
+24. `/gamegen --publish`
+25. "yes"
 
 ## Settings
 
