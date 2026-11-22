@@ -92,3 +92,14 @@ Before/after: `design/screenshots/issue4-before-after.png`. Full-size finals in 
 ## Change (request 26): Jade's belly in her jumping and idle poses
 
 `game/graphics/jade_jumping.png`, `jade_idle.png`: recoloured in code (Pillow) from the full-size originals: only the lime front-of-neck stripe (yellow-green pixels, r/g ≥ 0.75 / 0.68, head excluded) shifted to the gold of her whip and swimming poses (hue 52°, a little brighter). Pose, outline and green body unchanged. $0. Social card, GitHub preview and README title picture re-shot to match.
+
+## Consistency pass (after request 26)
+
+Every picture made from the snake sprites was remade from the current ones ($0, code):
+- App icon set (`icon-512`, `icon-192`, `icon-maskable-512`, `apple-touch-icon`, `favicon`, `favicon-32`) and `ui/turn_phone.png`: Jade's lime belly recoloured to gold (same rule as the sprites).
+- `ui/icon_roll.png`: redrawn from the current `jade_rolling` (yellow belly), same size and outline as before.
+- `ui/icon_whip_blaze.png`: redrawn from the current `blaze_extended` (with its eye), same size and outline.
+- `ui/pw_longroll`, `pw_shell`, `pw_doublejump`: redrawn from the current sprites.
+- Unchanged (their sprites didn't change): `icon_whip`, `icon_roll_blaze`, `pw_megawhip`, `heart`.
+- README screenshots re-shot (swarm, phone, game over, controller); social card and GitHub preview already re-shot.
+- Left as they were on purpose: the plan's mock-ups (`design/mockups/`, `design/share/`) are a record of the plan.
