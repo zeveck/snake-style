@@ -38,6 +38,10 @@ const CONFIG = {
     WAVE_BREATHER_TICKS: 120,   // 2 s between waves
     // Healing between waves (issue #2): half of what the wave cost, rounded up;
     // landing at HEAL_TOPUP_AT or more tops up to full.
+    // Swimming wiggle (issue #4)
+    SWIM_WIGGLE_SLICES: 14,
+    SWIM_WIGGLE_AMP: 3.5,       // logical px at the tail
+    SWIM_WIGGLE_SPEED: 0.16,    // radians per tick
     HEAL_FRACTION: 0.5,
     HEAL_TOPUP_AT: 90,
     HEAL_DELAY_TICKS: 12,       // after the last frog falls, so the chime isn't lost under the croak

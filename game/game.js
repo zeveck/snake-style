@@ -493,6 +493,21 @@ class Entity {
     }
 }
 
+// Swimming wiggle (issue #4): the swim pose drawn in vertical slices that
+// ripple up and down, strongest at the tail (left of the sprite, which faces
+// right before any flip) and almost still at the head. Counts ticks, so it
+// freezes when paused.
+function drawSwimWiggle(ctx, sprite, x, y, w, h) {
+    const N = CONFIG.SWIM_WIGGLE_SLICES, amp = CONFIG.SWIM_WIGGLE_AMP;
+    const t = game.tick * CONFIG.SWIM_WIGGLE_SPEED;
+    const sw = sprite.width / N, dw = w / N;
+    for (let i = 0; i < N; i++) {
+        const k = 1 - i / (N - 1);             // 1 at the tail, 0 at the head
+        const dy = Math.sin(t - i * 0.55) * amp * (0.15 + 0.85 * k);
+        ctx.drawImage(sprite, i * sw, 0, sw + 0.5, sprite.height, x + i * dw, y + dy, dw + 0.6, h);
+    }
+}
+
 class Snake extends Entity {
     constructor(x, y, variant) {
         super(x, y, 50, 40);
@@ -849,6 +864,8 @@ class Snake extends Entity {
                 ctx.translate(drawX + spriteWidth / 2, drawY + spriteHeight / 2);
                 ctx.rotate((game.time / 50) % (Math.PI * 2));
                 ctx.drawImage(sprite, -spriteWidth / 2, -spriteHeight / 2, spriteWidth, spriteHeight);
+            } else if (this.inWater && this.state === 'idle' && !REDUCE_MOTION.matches) {
+                drawSwimWiggle(ctx, sprite, drawX, drawY, spriteWidth, spriteHeight);
             } else {
                 ctx.drawImage(sprite, drawX, drawY, spriteWidth, spriteHeight);
             }
