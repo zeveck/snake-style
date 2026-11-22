@@ -102,6 +102,20 @@ const CONFIG = {
         NOT_YET_GAP_TICKS: 60,      // the "not yet" click at most once a second
     },
 
+    // Bonus timer (issue #6): from FROM_WAVE on, each wave's limit is
+    // BASE_SECONDS + PER_SQRT * sqrt(frogs / 100), rounded to whole seconds.
+    // Clearing it with time left scores BONUS_PER_SECOND per second left (rounded).
+    BONUS: {
+        FROM_WAVE: 3,
+        BASE_SECONDS: 20,
+        PER_SQRT: 10,
+        BONUS_PER_SECOND: 10000,    // median wave 3-5 score in 6 seeded bot runs: 525,565; 11.5 s left = 115,000 (22%)
+        AMBER_BELOW: 0.5,           // bar turns amber under 50% left
+        RED_BELOW: 0.2,             // and red under 20%
+        POPUP_TICKS: 100,
+        SOUND_GAIN: 0.5,            // the clear's flourish (sfx_combo, reused) at low gain
+    },
+
     // Music loop points (seconds in each file): the intro plays once, then
     // bodyStart..bodyEnd loops with a short crossfade; the outro never plays.
     MUSIC: {

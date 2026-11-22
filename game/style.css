@@ -1818,3 +1818,47 @@ body.touch-mode.portrait .action-buttons .whip-btn { grid-column: 2; grid-row: 2
     #instructions .instructions-content > .tips h3 { margin-bottom: 2px; }
     #instructions .instructions-content > .tips .tip-icon { vertical-align: -0.2em; }
 }
+
+/* Bonus timer (issue #6): a thin bar under the wave counter, with the seconds left */
+.bonus-timer {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+    min-width: 120px;
+}
+.bonus-timer[hidden] { display: none; }
+.bt-bar {
+    flex: 1;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(0, 0, 0, 0.6);
+    border-radius: 3px;
+    overflow: hidden;
+}
+.bt-fill {
+    display: block;
+    height: 100%;
+    width: 100%;
+    background: #f2d33a;
+    transition: background-color 0.2s;
+}
+.bt-secs {
+    font-size: 0.85rem;
+    font-weight: bold;
+    color: #f2d33a;
+    min-width: 2ch;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.bonus-timer[data-tone="amber"] .bt-fill { background: #ff9f1c; }
+.bonus-timer[data-tone="amber"] .bt-secs { color: #ff9f1c; }
+.bonus-timer[data-tone="red"] .bt-fill { background: #ff4b3a; }
+.bonus-timer[data-tone="red"] .bt-secs { color: #ff6a5a; }
+.bonus-timer[data-tone="out"] .bt-bar { background: rgba(160, 160, 160, 0.25); }
+.bonus-timer[data-tone="out"] .bt-secs { color: #9a9a9a; }
+body.touch-mode .bonus-timer { margin-top: 1px; gap: 4px; min-width: 90px; }
+body.touch-mode .wave-info:has(.bonus-timer:not([hidden])) #waveNumber,
+body.touch-mode .wave-info:has(.bonus-timer:not([hidden])) #enemyCount { line-height: 1.1; }
+body.touch-mode .bt-bar { height: 4px; }
+body.touch-mode .bt-secs { font-size: 0.7rem; line-height: 1; }

@@ -451,7 +451,11 @@ const game = {
     drips: [],                 // venom drips under envenomed frogs
     totalDamage: 0,            // damage taken this run (balance runs)
     waveSpecials: 0,           // specials used this wave
-    runLog: [],                // per wave: { wave, damage, specials }
+    runLog: [],                // per wave: { wave, damage, specials, score }
+    waveStartScore: 0,         // score when the current wave landed (runLog's per-wave score)
+    // Bonus timer (issue #6)
+    bonus: { active: false, limit: 0, ticks: 0, stopped: false },
+    lastBonus: null,           // { seconds, points } of the last time bonus scored
 };
 let frogSeq = 0;
 
@@ -885,6 +889,7 @@ class Snake extends Entity {
     die() {
         this.dead = true;
         game.runLog.push({ wave: game.wave, frogs: game.waveFrogs, damage: game.waveDamage, specials: game.waveSpecials,
+            score: game.score - game.waveStartScore,
             secs: +((game.playTicks - game.waveStartTick) / 60).toFixed(2), died: true });
         createPlayerDeathEffect(this.x + this.width / 2, this.y + this.height / 2);
         gameOver();
@@ -2357,6 +2362,9 @@ function initGame() {
         powerChip: document.getElementById('powerChip'),
         powerIcon: document.getElementById('powerIcon'),
         powerName: document.getElementById('powerName'),
+        bonusTimer: document.getElementById('bonusTimer'),
+        bonusFill: document.getElementById('bonusFill'),
+        bonusSecs: document.getElementById('bonusSecs'),
         specialBtn: document.getElementById('specialBtn'),
         specialChip: document.getElementById('specialChip'),
         last: {},
@@ -2927,6 +2935,8 @@ function startGame() {
     game.totalDamage = 0;
     game.waveSpecials = 0;
     game.runLog = [];
+    game.bonus = { active: false, limit: 0, ticks: 0, stopped: false };
+    game.lastBonus = null;
     // Reset wave transition flags
     game.waveTransitioning = false;
     game.multiwaveTriggered = false;
@@ -3109,12 +3119,57 @@ function startWaveCounters() {
     game.waveSpecials = 0;
     game.waveStartTick = game.playTicks || 0;   // play ticks only (pauses, countdown and hit pause excluded)
     game.heartsThisWave = 0;
+    game.waveStartScore = game.score;
+}
+
+// ---------- Bonus timer (issue #6) ----------
+// From wave 3, each wave's frogs land with a time limit; clearing with time left
+// scores BONUS_PER_SECOND per second left. Running out costs nothing.
+function bonusLimitSeconds(frogs) {
+    const B = CONFIG.BONUS;
+    return Math.round(B.BASE_SECONDS + B.PER_SQRT * Math.sqrt(frogs / 100));
+}
+
+// Started with the wave's frogs (spawnWave / spawnMultiWave); `wave` is the
+// highest wave in the batch, `frogs` the batch's total.
+function startBonus(wave, frogs) {
+    if (wave < CONFIG.BONUS.FROM_WAVE) {
+        game.bonus = { active: false, limit: 0, ticks: 0, stopped: false };
+        return;
+    }
+    const limit = bonusLimitSeconds(frogs);
+    game.bonus = { active: true, limit, ticks: limit * 60, stopped: false };
+}
+
+// Counts play ticks only: update() never runs while paused, in the countdown,
+// in hit pause or while dying.
+function tickBonus() {
+    const b = game.bonus;
+    if (b.active && !b.stopped && b.ticks > 0 && game.enemies.length > 0) b.ticks--;
+}
+
+// The tick the last frog dies: stop the clock and pay out what's left.
+function awardBonus() {
+    const b = game.bonus, p = game.player;
+    if (!b.active || b.stopped) return 0;
+    b.stopped = true;
+    if (!p || p.dead || p.health <= 0) return 0;
+    const seconds = Math.round(b.ticks / 60);
+    const points = CONFIG.BONUS.BONUS_PER_SECOND * seconds;
+    game.lastBonus = { wave: game.wave, seconds, points };
+    if (points <= 0) return 0;
+    game.score += points;
+    addKeptPopup({ x: CONFIG.CANVAS_WIDTH / 2, y: 170, life: CONFIG.BONUS.POPUP_TICKS,
+        text: `TIME BONUS +${fmt(points)}`, color: '#ffffff', stroke: '#f2d33a', big: true });
+    AudioEngine.play('combo', { gain: CONFIG.BONUS.SOUND_GAIN });
+    return points;
 }
 
 function spawnWave() {
     startWaveCounters();
     const count = getWaveFrogCount(game.wave);
     game.waveFrogs = count;
+    startBonus(game.wave, count);
     const from = game.enemies.length;
     for (let i = 0; i < count; i++) {
         const x = spawnX();
@@ -3133,6 +3188,7 @@ function spawnMultiWave(fromWave, toWave) {
     startWaveCounters();
     game.waveFrogs = 0;
     for (let w = fromWave; w <= toWave; w++) game.waveFrogs += getWaveFrogCount(w);
+    startBonus(toWave, game.waveFrogs);
     for (let w = fromWave; w <= toWave; w++) {
         const count = getWaveFrogCount(w);
         const from = game.enemies.length;
@@ -3343,6 +3399,7 @@ function update() {
     updatePickups();
     updatePower();
     updateSpecialFx();
+    tickBonus();
 
     for (let i = 0; i < game.enemies.length; i++) game.enemies[i].update();
     if (game.dyingTicks > 0) return;
@@ -3358,7 +3415,10 @@ function update() {
     if (game.enemies.length === 0 && game.running && !game.waveTransitioning) {
         game.waveTransitioning = true;
         game.waveTimer = CONFIG.WAVE_BREATHER_TICKS;
+        const waveScore = game.score - game.waveStartScore;   // before the time bonus
+        const bonusPoints = awardBonus();
         game.runLog.push({ wave: game.wave, frogs: game.waveFrogs, damage: game.waveDamage, specials: game.waveSpecials,
+            score: waveScore, bonus: bonusPoints,
             clearSecs: +((game.playTicks - game.waveStartTick) / 60).toFixed(2) });
         scheduleHeal();
 
@@ -3641,7 +3701,26 @@ function updateHUD() {
         if (last.chipLeft !== q) { last.chipLeft = q; hud.powerChip.style.setProperty('--left', q.toFixed(4)); }
         set('chipBlink', hud.powerChip, 'dataset_blink', pw.ticks <= CONFIG.DROPS.BLINK_TICKS);
     }
+    updateBonusHUD();
     updateSpecialHUD();
+}
+
+// The bonus timer: a thin bar under the wave counter with the seconds left.
+// Yellow, amber under 50%, red under 20%; "0" and grey once it runs out.
+function updateBonusHUD() {
+    const b = game.bonus, hud = game.hudElements, last = hud.last;
+    if (!hud.bonusTimer) return;
+    const show = !!b && b.active;
+    if (last.btShow !== show) { last.btShow = show; hud.bonusTimer.hidden = !show; }
+    if (!show) return;
+    const frac = b.limit > 0 ? Math.max(0, b.ticks / (b.limit * 60)) : 0;
+    const q = Math.ceil(frac * 200) / 200;
+    if (last.btFill !== q) { last.btFill = q; hud.bonusFill.style.width = (q * 100).toFixed(1) + '%'; }
+    const secs = String(Math.round(b.ticks / 60));
+    if (last.btSecs !== secs) { last.btSecs = secs; hud.bonusSecs.textContent = secs; }
+    const B = CONFIG.BONUS;
+    const tone = b.ticks <= 0 ? 'out' : frac < B.RED_BELOW ? 'red' : frac < B.AMBER_BELOW ? 'amber' : 'yellow';
+    if (last.btTone !== tone) { last.btTone = tone; hud.bonusTimer.dataset.tone = tone; }
 }
 
 // The special's cooldown ring: on the touch button, and the chip first in the
@@ -4362,6 +4441,9 @@ window.__game = {
         seed: SEED,
         totalDamage: game.totalDamage,
         runLog: game.runLog.slice(),
+        // Bonus timer (issue #6): limit in seconds, left in seconds (2 decimals)
+        bonus: { active: game.bonus.active, limit: game.bonus.limit, left: +(game.bonus.ticks / 60).toFixed(2), stopped: game.bonus.stopped },
+        lastBonus: game.lastBonus ? { ...game.lastBonus } : null,
     }),
     frames: () => loop.frameLog,
     levels: () => 0,     // endless waves
@@ -4434,6 +4516,12 @@ if (TEST_MODE) {
             onGround: f.onGround, onPad: f.onPad, inWater: f.inWater, droppingThrough: !!f.droppingThrough, vx: f.vx, vy: f.vy, attackTimer: f.attackTimer };
     };
     // Defeat every frog through the normal path, as if the snake had.
+    window.__game.setBonusLeft = (seconds) => {
+        const b = game.bonus;
+        if (!b.active || b.stopped) return false;
+        b.ticks = Math.max(0, Math.round(+seconds * 60));
+        return +(b.ticks / 60).toFixed(2);
+    };
     window.__game.clearWave = () => { game.enemies.forEach(f => { if (f.alive) f.takeDamage(f.health + 1); }); };
 }
 
