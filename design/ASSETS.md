@@ -88,3 +88,7 @@ All in `game/audio/sfx/sfx_<name>.mp3`, 128 kbps; prompt suffix ", cartoon video
 | blaze_extended | `game/graphics/blaze_extended.png` (300x114) | code (Pillow): the missing eye was a transparent hole; painted on the sprite's pixel grid like blaze_idle/rolling | 1 | $0 | eye restored, nothing else changed |
 
 Before/after: `design/screenshots/issue4-before-after.png`. Full-size finals in `.gamegen/candidates/art4/`. Art for #4: **$0.70**.
+
+## Change (request 26): Jade's belly in her jumping and idle poses
+
+`game/graphics/jade_jumping.png`, `jade_idle.png`: recoloured in code (Pillow) from the full-size originals: only the lime front-of-neck stripe (yellow-green pixels, r/g ≥ 0.75 / 0.68, head excluded) shifted to the gold of her whip and swimming poses (hue 52°, a little brighter). Pose, outline and green body unchanged. $0. Social card, GitHub preview and README title picture re-shot to match.

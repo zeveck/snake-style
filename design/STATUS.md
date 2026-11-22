@@ -32,6 +32,7 @@
     - Earlier, in chat: "Jade swimming doesn't quite read cobra and jade rolling a little not. blaze whipping is missing eyes."
 24. `/gamegen --publish`
 25. "yes"
+26. `/gamegen --change make Jade's belly in her jumping and idle poses the same gold-yellow as her other poses without changing the pose too much as the graphics look good otherwise --publish --no-confirm`
 
 ## Settings
 
@@ -85,4 +86,4 @@ https://claude.ai/artifact/6WvSHWnyusdMWQWUR3sM6J (slug 2cab3196-5508-4464-998e-
 
 ## Where things stand
 
-Published (requests 24–25): https://snakestyle.synapticnoise.com/ has #3 (hearts, gold frog, four power-ups) and #4 (cobra art, Blaze's eye, swim wiggle); issues #1–#4 all closed. The first deploy failed on GitHub's side (artifact not found) and passed on re-run. Live check on a phone: no errors, 18 sounds load. Art sheet https://synapticnoise.com/plans/snake-style/art/ updated (Hearts and power-ups section, 4 new sounds; 0 broken pictures, 20 sounds load); plan files refreshed (gallery 449c1d3). Spent $4.18 of $30. No open issues.
+Request 26: Jade's jumping and idle bellies recoloured to gold (art only, $0); checked on title, in play, mid-jump, game over, social card; publishing. Spent $4.18 of $30.
