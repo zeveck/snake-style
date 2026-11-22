@@ -33,6 +33,8 @@
 24. `/gamegen --publish`
 25. "yes"
 26. `/gamegen --change make Jade's belly in her jumping and idle poses the same gold-yellow as her other poses without changing the pose too much as the graphics look good otherwise --publish --no-confirm`
+27. "Changes to art should have updated the art page? But we should probably make it consistent everywhere."
+28. `/gamegen --publish`
 
 ## Settings
 
