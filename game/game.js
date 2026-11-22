@@ -1889,8 +1889,14 @@ function setupControls() {
         if (document.hidden) {
             pauseGame('hidden');
             Input.releaseAll();
-        } else if (AudioEngine.ctx && AudioEngine.ctx.state !== 'running' && AudioEngine.unlocked) {
-            AudioEngine.ctx.resume().catch(() => { });
+            // The loop hand-off runs from animation frames, which stop in a hidden
+            // tab; pause the music on every screen so it never runs into the outro.
+            Music.pause();
+        } else {
+            if (AudioEngine.ctx && AudioEngine.ctx.state !== 'running' && AudioEngine.unlocked) {
+                AudioEngine.ctx.resume().catch(() => { });
+            }
+            if (game.screen !== 'game' || !game.paused) Music.resume();
         }
     });
     window.addEventListener('blur', () => {
@@ -1918,7 +1924,12 @@ function setupControls() {
             if (!Input.kb.held[action] && PRESS_OF[action] && !e.repeat) Input.kb.pressed[PRESS_OF[action]] = true;
             Input.kb.held[action] = true;
         }
-        if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault();
+        // A Tab-focused button or control gets Enter/Space itself (the browser clicks it).
+        const ae = document.activeElement;
+        const onControl = !!(ae && ae !== document.body && ae.matches && ae.matches('button, input, select, textarea, a[href]'));
+        const playing = game.screen === 'game' && !game.paused;
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key) && !(onControl && ae.matches('input, select, textarea'))) e.preventDefault();
+        if (e.key === ' ' && (playing || !onControl)) e.preventDefault();
 
         // Escape closes an open menu first
         if (e.key === 'Escape') {
@@ -1926,7 +1937,7 @@ function setupControls() {
         }
 
         // Start game with Enter on title screen or game over screen
-        if (e.key === 'Enter' && !e.repeat) {
+        if (e.key === 'Enter' && !e.repeat && !onControl) {
             if (game.screen === 'title' && !game.running && Game.focusLayer() === 'title') {
                 document.getElementById('startBtn').click();
             } else if (game.screen === 'gameover') {

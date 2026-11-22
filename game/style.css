@@ -1380,3 +1380,18 @@ gh-feedback { font-family: 'Courier New', monospace; }
 }
 .hint-pair { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
 .control-hint { column-gap: 14px; }
+
+/* Short landscape phones: Settings in a wide, compact grid so Close always fits */
+@media (max-height: 420px) {
+    .volume-menu.visible {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        column-gap: 14px;
+        align-items: center;
+        width: min(600px, calc(100vw - 24px));
+        padding: 10px 14px;
+    }
+    .volume-menu-header { grid-column: 1 / -1; margin-bottom: 4px; }
+    .volume-menu .volume-control { margin-bottom: 4px; }
+    .volume-menu .toggle-btn, .volume-menu .game-btn { margin: 4px 0; width: 100%; }
+}
