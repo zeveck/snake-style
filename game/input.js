@@ -1,14 +1,14 @@
 // input.js - keyboard, touch and controller, merged into one `input` object
 // once per game tick; plus the controller's focus ring for menus.
 
-const input = { x: 0, y: 0, roll: false, whip: false };
+const input = { x: 0, y: 0, roll: false, whip: false, jumpPressed: false };
 
 const Input = {
     last: 'keyboard',          // 'keyboard' | 'touch' | 'gamepad': whatever was touched last
     touchMode: false,          // touch controls shown
     kb: { held: {}, pressed: { jump: false, roll: false, whip: false, down: false } },
-    touch: { x: 0, y: 0, roll: false, whip: false,
-        pressed: { jump: false, roll: false, whip: false, down: false } },
+    touch: { x: 0, y: 0, roll: false, whip: false, jumpArmed: true,
+        pressed: { jump: false, roll: false, whip: false, down: false, air: false } },
     pad: null,                 // set by Pad
     listeners: new Set(),
 
@@ -49,6 +49,8 @@ const Input = {
 
         input.roll = !!(k.roll || kp.roll || t.roll || tp.roll || p.roll);
         input.whip = !!(k.whip || kp.whip || t.whip || tp.whip || p.whip);
+        // A fresh jump press this tick (the double jump): key, re-armed stick, pad edge.
+        input.jumpPressed = !!(kp.jump || tp.air || p.jumpPressed);
 
         for (const key in kp) kp[key] = false;
         for (const key in tp) tp[key] = false;
@@ -61,7 +63,7 @@ const Input = {
         for (const key in this.kb.pressed) this.kb.pressed[key] = false;
         Touch.releaseAll();
         Pad.blockHeld();
-        input.x = 0; input.y = 0; input.roll = false; input.whip = false;
+        input.x = 0; input.y = 0; input.roll = false; input.whip = false; input.jumpPressed = false;
     },
 
     // Play starting or resuming: nothing pressed in a menu leaks into play.
@@ -177,6 +179,9 @@ const Touch = {
         let y = 0;
         if (len > 0.55 && angFromVertical <= 40) y = ny < 0 ? -1 : 1;
         if (y < 0 && Input.touch.y >= 0) Input.touch.pressed.jump = true;
+        // A new up-press for the double jump only after the thumb came back below 40%.
+        if (len < CONFIG.DROPS.DOUBLE_JUMP_REARM) Input.touch.jumpArmed = true;
+        if (y < 0 && Input.touch.jumpArmed) { Input.touch.pressed.air = true; Input.touch.jumpArmed = false; }
         if (y > 0 && Input.touch.y <= 0) Input.touch.pressed.down = true;
         s.y = y;
         Input.touch.x = s.x;
@@ -190,6 +195,7 @@ const Touch = {
         this.stick = null;
         Input.touch.x = 0;
         Input.touch.y = 0;
+        Input.touch.jumpArmed = true;
         this.base.classList.remove('visible');
         this.knob.style.transform = '';
     },
@@ -346,6 +352,7 @@ const Pad = {
         return {
             x,
             jump: !!(h[0] || h[12] || e.jump),
+            jumpPressed: !!e.jump,
             down: !!(h[13] || stickDown || e.down),
             roll: !!(h[2] || h[5] || e.roll),
             whip: !!(h[1] || h[7] || e.whip),

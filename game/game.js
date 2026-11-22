@@ -76,6 +76,8 @@ const assets = {
     loaded: 0,
     total: 0,
     hues: {},      // pre-baked poison dart frog colours: 'idle' / 'jumping' -> [12 canvases]
+    hueBanned: new Set(),  // baked hues too close to gold (rerolled, so no ordinary frog looks gold)
+    gold: {},      // gold frog tint per sprite name ('frog_small_idle' -> canvas)
 
     // Define all image paths
     manifest: {
@@ -117,6 +119,13 @@ const assets = {
 
         // UI
         'ui_combo_star': 'graphics/ui_combo_star.png',
+
+        // Drops and power-ups (issue #3)
+        'heart': 'graphics/ui/heart.png',
+        'pw_longroll': 'graphics/ui/pw_longroll.png',
+        'pw_shell': 'graphics/ui/pw_shell.png',
+        'pw_megawhip': 'graphics/ui/pw_megawhip.png',
+        'pw_doublejump': 'graphics/ui/pw_doublejump.png',
     },
 
     // The title's own pictures first (onTitle), then everything else (callback).
@@ -189,7 +198,7 @@ const assets = {
                 const c = document.createElement('canvas');
                 c.width = img.naturalWidth;
                 c.height = img.naturalHeight;
-                const x = c.getContext('2d');
+                const x = c.getContext('2d', { willReadFrequently: true });
                 x.drawImage(img, 0, 0);
                 if (h > 0) {
                     const d = x.getImageData(0, 0, c.width, c.height);
@@ -205,10 +214,77 @@ const assets = {
                     x.putImageData(d, 0, 0);
                 }
                 this.hues[pose].push(c);
+                if (pose === 'idle' && nearGold(dominantHue(c))) this.hueBanned.add(h);
             }
+        }
+        this.bakeGold();
+    },
+
+    // The gold frog: every frog type and pose recoloured by brightness onto a
+    // gold ramp (dark outlines stay dark), baked once like the poison hues.
+    bakeGold() {
+        const ramp = [[0, [40, 24, 4]], [0.22, [110, 70, 6]], [0.5, [214, 160, 20]], [0.72, [242, 211, 58]], [1, [255, 246, 180]]];
+        const at = (l) => {
+            for (let i = 1; i < ramp.length; i++) {
+                if (l <= ramp[i][0]) {
+                    const [l0, c0] = ramp[i - 1], [l1, c1] = ramp[i];
+                    const t = (l - l0) / (l1 - l0);
+                    return [0, 1, 2].map(k => c0[k] + (c1[k] - c0[k]) * t);
+                }
+            }
+            return ramp[ramp.length - 1][1];
+        };
+        for (const t of Object.values(FROG_TYPES)) {
+            for (const pose of ['idle', 'jumping']) {
+                const name = `frog_${t.spriteSuffix}_${pose}`;
+                const img = this.images[name];
+                if (!img || !img.complete || !img.naturalWidth) continue;
+                const c = document.createElement('canvas');
+                c.width = img.naturalWidth;
+                c.height = img.naturalHeight;
+                const x = c.getContext('2d', { willReadFrequently: true });
+                x.drawImage(img, 0, 0);
+                const d = x.getImageData(0, 0, c.width, c.height);
+                const p = d.data;
+                for (let i = 0; i < p.length; i += 4) {
+                    if (p[i + 3] === 0) continue;
+                    const l = Math.min(1, (0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2]) / 255 * 1.25);
+                    const [r, g, b] = at(l);
+                    p[i] = r; p[i + 1] = g; p[i + 2] = b;
+                }
+                x.putImageData(d, 0, 0);
+                this.gold[name] = c;
+            }
+        }
+        // The HUD's little gold frog mark.
+        const mark = document.getElementById('goldMark');
+        if (mark && this.gold.frog_small_idle) {
+            try { mark.src = this.gold.frog_small_idle.toDataURL(); } catch { }
         }
     },
 };
+
+// Mean hue (degrees) of the clearly coloured pixels of a canvas.
+function dominantHue(c) {
+    const p = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let sx = 0, sy = 0;
+    for (let i = 0; i < p.length; i += 16) {
+        if (p[i + 3] < 128) continue;
+        const r = p[i] / 255, g = p[i + 1] / 255, b = p[i + 2] / 255;
+        const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+        if (d < 0.25 || mx < 0.25) continue;
+        let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+        h *= 60;
+        const w = d;   // more saturated pixels count more
+        sx += Math.cos(h * Math.PI / 180) * w;
+        sy += Math.sin(h * Math.PI / 180) * w;
+    }
+    return (Math.atan2(sy, sx) * 180 / Math.PI + 360) % 360;
+}
+function nearGold(h) {
+    const d = Math.abs(((h - CONFIG.DROPS.GOLD_HUE) % 360 + 540) % 360 - 180);
+    return d <= CONFIG.DROPS.GOLD_HUE_AVOID;
+}
 
 // The same matrix CSS hue-rotate() uses.
 function hueMatrix(deg) {
@@ -296,6 +372,15 @@ const game = {
     rumbles: 0,
     attack: null,              // the attack in progress (roll or whip) for merged feedback
     newBest: false,
+    // Drops and power-ups (issue #3)
+    waveDamage: 0,             // damage actually taken this wave (the between-wave heal uses it)
+    heartsThisWave: 0,
+    pickups: [],               // hearts and power-up orbs: { kind, x, y, ... }
+    power: null,               // { id, ticks } while a power-up is on
+    shellHits: 0,
+    goldAlive: 0,
+    megaRing: 0,               // ticks left on the Mega whip ring
+    airJumps: 0,               // double jumps used this run (test hook)
 };
 
 // Entity Classes
@@ -434,6 +519,8 @@ class Snake extends Entity {
         this.lastSplashTick = -100;
         this.lastLandTick = -100;
         this.started = false;   // no splash / land sound for the drop-in at the start
+        this.airJumpUsed = false;
+        this.airborneAtStart = false;
     }
 
     update() {
@@ -442,7 +529,11 @@ class Snake extends Entity {
             return;
         }
 
+        // Double jump: was the snake already in the air when this tick began?
+        this.airborneAtStart = !this.onGround && !this.inWater && this.state === 'idle';
+
         super.update();
+        if (this.onGround || this.inWater) this.airJumpUsed = false;
 
         // Splash and land sounds: only the snake's own changes, at most every 10 ticks.
         if (this.started) {
@@ -530,6 +621,15 @@ class Snake extends Entity {
             }
             this.onGround = false;
             AudioEngine.play('jump');
+        } else if (playerInput.jumpPressed && hasPower('doublejump') && this.airborneAtStart &&
+                   !this.onGround && !this.inWater && !this.airJumpUsed) {
+            // Double jump: a fresh press in the air, once per airborne spell.
+            this.airJumpUsed = true;
+            this.vy = -CONFIG.PLAYER_JUMP;
+            this.droppingThrough = false;
+            game.airJumps++;
+            createJumpPuff(this.x + this.width / 2, this.y + this.height);
+            AudioEngine.play('jump', { rate: 1.3 });
         }
 
         // Drop through lily pad
@@ -554,10 +654,13 @@ class Snake extends Entity {
 
     startRoll() {
         this.state = 'rolling';
-        this.rollTimer = 30;
-        this.rollCooldown = 45;
-        this.vx = this.facing * 15;
-        this.invulnerable = 30;
+        const D = CONFIG.DROPS;
+        const long = hasPower('longroll');
+        // Long roll: 50% further, with the same 15-tick vulnerable gap between held rolls.
+        this.rollTimer = long ? D.LONG_ROLL_TICKS : 30;
+        this.rollCooldown = long ? D.LONG_ROLL_COOLDOWN : 45;
+        this.vx = this.facing * (long ? D.LONG_ROLL_VX : 15);
+        this.invulnerable = long ? D.LONG_ROLL_TICKS : 30;
         beginAttack('roll');
         AudioEngine.play('roll');
     }
@@ -586,6 +689,19 @@ class Snake extends Entity {
         this.whipCooldown = 60;
         beginAttack('whip');
         AudioEngine.play('whip');
+
+        if (hasPower('megawhip')) {
+            // Mega whip: every frog whose centre is within reach, both sides, this tick only.
+            const R = CONFIG.DROPS.MEGA_WHIP_REACH, r2 = R * R;
+            const cx = this.x + this.width / 2, cy = this.y + this.height / 2;
+            game.megaRing = 20;
+            for (const enemy of game.enemies) {
+                if (!enemy.alive) continue;
+                const dx = enemy.x + enemy.width / 2 - cx, dy = enemy.y + enemy.height / 2 - cy;
+                if (dx * dx + dy * dy <= r2) this.hitEnemy(enemy, 30, (dx >= 0 ? 1 : -1) * 12, -8);
+            }
+            return;
+        }
 
         // Damage enemies in range with tongue whip
         for (const enemy of game.enemies) {
@@ -633,7 +749,16 @@ class Snake extends Entity {
     takeDamage(damage) {
         if (this.invulnerable > 0) return;
         if (GOD_MODE) { this.invulnerable = 60; return; }
+        if (hasPower('shell') && game.shellHits > 0) {
+            // The shell takes the hit: the normal hit path without the damage.
+            this.invulnerable = CONFIG.DROPS.SHELL_INVULNERABLE_TICKS;
+            game.shellHits--;
+            AudioEngine.play('shell');
+            if (game.shellHits === 0) endPower();
+            return;
+        }
 
+        game.waveDamage += Math.min(damage, this.health);
         this.health -= damage;
         this.invulnerable = 60;
         AudioEngine.play('hurt');
@@ -701,6 +826,17 @@ class Snake extends Entity {
             const drawX = this.x + this.width / 2 - spriteWidth / 2;
             const drawY = this.y + this.height / 2 - spriteHeight / 2;
 
+            // Mega whip: the lash shows on the other side too.
+            if (this.state === 'whipping' && game.megaRing > 0) {
+                ctx.save();
+                ctx.globalAlpha *= 0.6;
+                const mirror = this.facing < 0 ? 1 : -1;
+                ctx.translate(drawX + spriteWidth / 2, drawY + spriteHeight / 2);
+                ctx.scale(mirror, 1);
+                ctx.drawImage(sprite, -spriteWidth / 2, -spriteHeight / 2, spriteWidth, spriteHeight);
+                ctx.restore();
+            }
+
             // Flip sprite if facing left
             if (this.facing < 0) {
                 ctx.translate(drawX + spriteWidth / 2, drawY + spriteHeight / 2);
@@ -751,6 +887,20 @@ class Frog extends Entity {
         // Random hue for poison dart frogs: the nearest of the 12 pre-baked ones
         this.hueRotation = config.hasRandomHue ? Math.floor(Math.random() * 360) : 0;
         this.hueIndex = config.hasRandomHue ? Math.round(this.hueRotation / 30) % 12 : -1;
+        // No ordinary frog may look gold: hues near gold are rerolled.
+        for (let i = 0; i < 20 && this.hueIndex >= 0 && assets.hueBanned.has(this.hueIndex); i++) {
+            this.hueRotation = Math.floor(Math.random() * 360);
+            this.hueIndex = Math.round(this.hueRotation / 30) % 12;
+        }
+        this.gold = false;
+    }
+
+    // One frog a wave turns gold: double health, and a power-up orb when it falls.
+    makeGold() {
+        this.gold = true;
+        this.health *= CONFIG.DROPS.GOLD_HEALTH_MULT;
+        this.maxHealth = this.health;
+        game.goldAlive++;
     }
 
     update() {
@@ -823,10 +973,15 @@ class Frog extends Entity {
         game.score += this.config.score;
         game.defeatedFrogs.push({ type: this.type }); // Track for game over parade
         createDeathEffect(this.x + this.width / 2, this.y + this.height / 2);
+        onFrogDefeated(this);
     }
 
     sprite(isInAir) {
         const suffix = this.config.spriteSuffix;
+        if (this.gold) {
+            const name = isInAir ? `frog_${suffix}_jumping` : `frog_${suffix}_idle`;
+            if (assets.gold[name]) return { img: assets.gold[name], key: `gold|${name}` };
+        }
         if (this.hueIndex >= 0) {
             const baked = assets.hues[isInAir ? 'jumping' : 'idle'];
             if (baked && baked[this.hueIndex]) return { img: baked[this.hueIndex], key: `pd${isInAir ? 'j' : 'i'}${this.hueIndex}` };
@@ -1448,6 +1603,223 @@ function onComboChange(before, after) {
     }
 }
 
+// ---------- Drops and power-ups (issue #3) ----------
+const POWER_NAMES = { longroll: 'Long roll', shell: 'Shell', megawhip: 'Mega whip', doublejump: 'Double jump' };
+
+function hasPower(id) { return !!game.power && game.power.id === id; }
+
+// A pop-up that the 3-pop-up cap never pushes out (heal, heart, power-up name).
+function addKeptPopup(pu) {
+    if (game.popups.length >= 3) {
+        const i = game.popups.findIndex(q => !q.keep);
+        game.popups.splice(i < 0 ? 0 : i, 1);
+    }
+    pu.keep = true;
+    // Never on top of another kept pop-up (a heart's "+10" and a power-up name together)
+    for (let i = 0; i < 4; i++) {
+        const hit = game.popups.find(q => q.keep && Math.abs(q.y - pu.y) < 34 && Math.abs(q.x - pu.x) < 200);
+        if (!hit) break;
+        pu.y = hit.y - 36;
+    }
+    game.popups.push(pu);
+}
+
+function rollPower() {
+    const w = CONFIG.DROPS.POWER_WEIGHTS;
+    const total = Object.values(w).reduce((a, b) => a + b, 0);
+    let r = Math.random() * total;
+    for (const [id, n] of Object.entries(w)) { if ((r -= n) < 0) return id; }
+    return Object.keys(w)[0];
+}
+
+function onFrogDefeated(frog) {
+    const D = CONFIG.DROPS;
+    const x = frog.x + frog.width / 2, y = frog.y + frog.height / 2;
+    if (frog.gold) {
+        game.goldAlive = Math.max(0, game.goldAlive - 1);
+        dropPickup(rollPower(), x, y);
+    }
+    // Every 40th frog of the run drops a heart, at most 6 a wave.
+    if (game.defeatedFrogs.length % D.HEART_EVERY_KILLS === 0 && game.heartsThisWave < D.HEARTS_PER_WAVE_MAX) {
+        game.heartsThisWave++;
+        dropPickup('heart', x, y);
+    }
+}
+
+function dropPickup(kind, x, y) {
+    const D = CONFIG.DROPS;
+    const heart = kind === 'heart';
+    if (heart) {
+        const hearts = game.pickups.filter(p => p.kind === 'heart');
+        if (hearts.length >= D.MAX_HEARTS_ON_SCREEN) game.pickups.splice(game.pickups.indexOf(hearts[0]), 1);
+    }
+    const w = heart ? 30 : 44, h = heart ? 28 : 44;
+    const life = heart ? D.HEART_LIFE_TICKS : D.ORB_LIFE_TICKS;
+    const px = Math.max(0, Math.min(CONFIG.CANVAS_WIDTH - w, x - w / 2));
+    const py = Math.min(y - h / 2, CONFIG.WATER_LEVEL + 50 - h);
+    game.pickups.push({ kind, x: px, y: py, prevX: px, prevY: py, w, h, vy: -3, pad: null, life, maxLife: life,
+        bob: Math.random() * Math.PI * 2 });
+}
+
+// Falls like a frog and rests on a lily pad or the water; the snake touching it picks it up.
+function updatePickups() {
+    const p = game.player;
+    const alive = p && !p.dead && game.dyingTicks === 0;
+    for (let i = game.pickups.length - 1; i >= 0; i--) {
+        const k = game.pickups[i];
+        k.prevX = k.x; k.prevY = k.y;
+        if (k.pad) {
+            k.y = k.pad.y - k.h;
+        } else {
+            k.vy = Math.min(k.vy + CONFIG.GRAVITY, 10);
+            k.y += k.vy;
+            const cx = k.x + k.w / 2;
+            if (k.vy >= 0) {
+                for (const pad of game.lilyPads) {
+                    if (cx >= pad.x && cx <= pad.x + pad.width && k.y + k.h >= pad.y - 5 && k.y + k.h <= pad.y + 15) {
+                        k.pad = pad; k.y = pad.y - k.h; k.vy = 0; break;
+                    }
+                }
+            }
+            if (!k.pad && k.y + k.h > CONFIG.WATER_LEVEL + 50) { k.y = CONFIG.WATER_LEVEL + 50 - k.h; k.vy = 0; }
+        }
+        if (--k.life <= 0) { game.pickups.splice(i, 1); continue; }
+        if (alive && p.x < k.x + k.w && p.x + p.width > k.x && p.y < k.y + k.h && p.y + p.height > k.y) {
+            game.pickups.splice(i, 1);
+            collect(k);
+        }
+    }
+}
+
+function collect(k) {
+    const p = game.player;
+    if (k.kind === 'heart') {
+        const gain = Math.min(CONFIG.DROPS.HEART_HEAL, p.maxHealth - p.health);
+        p.health += gain;
+        if (gain > 0) {
+            game.healGlow = 20;
+            addKeptPopup({ x: p.x + p.width / 2, y: p.y - 20, life: 75, text: `+${gain}`, color: '#a6ff7a' });
+        }
+        AudioEngine.play('heart');
+        return;
+    }
+    startPower(k.kind);
+}
+
+function startPower(id) {
+    if (!POWER_NAMES[id]) return;
+    const p = game.player;
+    game.power = { id, ticks: CONFIG.DROPS.POWER_TICKS };
+    game.shellHits = id === 'shell' ? CONFIG.DROPS.SHELL_HITS : 0;
+    if (p) addKeptPopup({ x: p.x + p.width / 2, y: p.y - 30, life: 90, text: POWER_NAMES[id].toUpperCase() + '!', color: '#ffffff', stroke: '#f2d33a', big: true });
+    AudioEngine.play('powerup');
+}
+
+function endPower() {
+    if (!game.power) return;
+    game.power = null;
+    game.shellHits = 0;
+    AudioEngine.play('powerdown');
+}
+
+function updatePower() {
+    if (game.megaRing > 0) game.megaRing--;
+    if (!game.power) return;
+    if (--game.power.ticks <= 0) endPower();
+}
+
+function createJumpPuff(x, y) {
+    const count = Math.min(6, particlePool.maxActiveParticles - game.particles.length);
+    for (let i = 0; i < count; i++) {
+        const a = Math.PI * (0.15 + 0.7 * i / 5);
+        game.particles.push(particlePool.get(x, y, Math.cos(a) * 3, Math.sin(a) * 2 + 1, i % 2 ? '#ffffff' : '#bfefff', 18));
+    }
+}
+
+const TWINKLE_ROWS = ['...X...', '...X...', '..XOX..', 'XXOOOXX', '..XOX..', '...X...', '...X...'];
+// A small pixel 4-point twinkle cycling around the gold frog (code-drawn, not particles).
+function drawTwinkle(ctx, f) {
+    const phase = Math.floor(game.time / 250) % 4;
+    const t = (game.time % 250) / 250;
+    const grow = Math.sin(t * Math.PI);          // 0 -> 1 -> 0
+    if (grow < 0.15) return;
+    const px = grow > 0.6 ? 3 : 2;
+    const cx = f.x + f.width / 2 + [-1, 1, 1, -1][phase] * (f.width / 2 + 4);
+    const cy = f.y + f.height / 2 + [-1, -1, 1, 1][phase] * (f.height / 2 + 2);
+    const n = TWINKLE_ROWS.length, x0 = Math.round(cx - n * px / 2), y0 = Math.round(cy - n * px / 2);
+    ctx.fillStyle = '#1d3a1f';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+        if (TWINKLE_ROWS[r][c] !== '.') ctx.fillRect(x0 + c * px - 1, y0 + r * px - 1, px + 2, px + 2);
+    }
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+        const ch = TWINKLE_ROWS[r][c];
+        if (ch === '.') continue;
+        ctx.fillStyle = ch === 'O' ? '#ffffff' : '#f2d33a';
+        ctx.fillRect(x0 + c * px, y0 + r * px, px, px);
+    }
+}
+
+function drawPickups(ctx) {
+    const blinkT = CONFIG.DROPS.BLINK_TICKS;
+    for (const k of game.pickups) {
+        if (k.life < blinkT && Math.floor(k.life / 8) % 2 === 0) continue;   // blink in the last 2 s
+        const img = assets.get(k.kind === 'heart' ? 'heart' : 'pw_' + k.kind);
+        const bob = k.pad || k.vy === 0 ? Math.round(Math.sin(game.time / 300 + k.bob) * 3) : 0;
+        ctx.globalAlpha = Math.min(1, k.life / 10);
+        if (k.kind !== 'heart') {
+            // A soft pulsing gold halo, so the badge reads against the swarm
+            ctx.fillStyle = `rgba(242, 211, 58, ${0.3 + 0.15 * Math.sin(game.time / 180)})`;
+            ctx.beginPath();
+            ctx.arc(k.x + k.w / 2, k.y + bob + k.h / 2, k.w / 2 + 6, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        if (img && img.complete && img.naturalWidth) {
+            ctx.drawImage(spriteCache.get(img, k.w, k.h, k.kind === 'heart' ? 'heart' : 'pw_' + k.kind), k.x, k.y + bob, k.w, k.h);
+        } else {
+            ctx.fillStyle = k.kind === 'heart' ? '#e0445a' : '#f2d33a';
+            ctx.fillRect(k.x, k.y + bob, k.w, k.h);
+        }
+    }
+    ctx.globalAlpha = 1;
+}
+
+// Shell pips and the Mega whip ring, around the snake.
+function drawPowerFx(ctx, p) {
+    const cx = p.x + p.width / 2, cy = p.y + p.height / 2;
+    if (hasPower('shell')) {
+        ctx.save();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(191, 239, 255, 0.75)';
+        ctx.fillStyle = 'rgba(191, 239, 255, 0.12)';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 40, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        for (let i = 0; i < CONFIG.DROPS.SHELL_HITS; i++) {
+            const a = -Math.PI / 2 + (i - 1) * 0.45;
+            const x = Math.round(cx + Math.cos(a) * 40), y = Math.round(cy + Math.sin(a) * 40);
+            ctx.fillStyle = '#1d3a1f';
+            ctx.fillRect(x - 6, y - 6, 12, 12);
+            ctx.fillStyle = i < game.shellHits ? '#bfefff' : '#3b5a4a';
+            ctx.fillRect(x - 4, y - 4, 8, 8);
+        }
+        ctx.restore();
+    }
+    if (game.megaRing > 0) {
+        ctx.save();
+        ctx.globalAlpha = game.megaRing / 20;
+        ctx.beginPath();
+        ctx.arc(cx, cy, CONFIG.DROPS.MEGA_WHIP_REACH, 0, Math.PI * 2);
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = '#1d3a1f';
+        ctx.stroke();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#f2d33a';
+        ctx.stroke();
+        ctx.restore();
+    }
+}
+
 function shakeScreen(amount) {
     if (REDUCE_MOTION.matches) return;
     if (game.tick - game.lastShakeAt < 90) return;   // at most once per 1.5 s
@@ -1577,6 +1949,10 @@ function initGame() {
         waveNumber: document.getElementById('waveNumber'),
         enemyCount: document.getElementById('enemyCount'),
         pauseOverlay: document.getElementById('pauseOverlay'),
+        goldMark: document.getElementById('goldMark'),
+        powerChip: document.getElementById('powerChip'),
+        powerIcon: document.getElementById('powerIcon'),
+        powerName: document.getElementById('powerName'),
         last: {},
     };
 
@@ -2122,6 +2498,15 @@ function startGame() {
     game.flashes = [];
     game.attack = null;
     game.defeatedFrogs = [];
+    // Drops and power-ups start clean (Play Again, Return to Title, ?wave, goToWave)
+    game.pickups = [];
+    game.power = null;
+    game.shellHits = 0;
+    game.waveDamage = 0;
+    game.heartsThisWave = 0;
+    game.goldAlive = 0;
+    game.megaRing = 0;
+    game.airJumps = 0;
     // Reset wave transition flags
     game.waveTransitioning = false;
     game.multiwaveTriggered = false;
@@ -2267,7 +2652,8 @@ function scheduleHeal() {
     const p = game.player;
     game.pendingHeal = 0;
     if (!p || p.dead || p.health <= 0) return;
-    const lost = game.waveStartHealth - p.health;
+    // Damage actually taken this wave, so a heart picked up mid-wave never shrinks it.
+    const lost = game.waveDamage;
     if (lost <= 0) return;
     let target = p.health + Math.ceil(lost * CONFIG.HEAL_FRACTION);
     if (target >= CONFIG.HEAL_TOPUP_AT) target = p.maxHealth;
@@ -2284,17 +2670,26 @@ function applyHeal() {
     p.health = Math.min(p.maxHealth, p.health + gain);
     game.lastHeal = gain;
     game.healGlow = 20;
-    if (game.popups.length >= 3) {
-        const i = game.popups.findIndex(q => !q.keep);
-        game.popups.splice(i < 0 ? 0 : i, 1);
-    }
-    game.popups.push({ x: p.x + p.width / 2, y: p.y - 20, life: 75, text: `+${gain}`, color: '#a6ff7a', keep: true });
+    addKeptPopup({ x: p.x + p.width / 2, y: p.y - 20, life: 75, text: `+${gain}`, color: '#a6ff7a' });
     AudioEngine.play('heal');
 }
 
-function spawnWave() {
+// From wave 2, one frog of each wave (each wave of a ?multiwave batch) is gold.
+function pickGold(wave, from) {
+    if (wave < CONFIG.DROPS.GOLD_FROM_WAVE || from >= game.enemies.length) return;
+    game.enemies[from + Math.floor(Math.random() * (game.enemies.length - from))].makeGold();
+}
+
+function startWaveCounters() {
     if (game.player) game.waveStartHealth = game.player.health;
+    game.waveDamage = 0;
+    game.heartsThisWave = 0;
+}
+
+function spawnWave() {
+    startWaveCounters();
     const count = getWaveFrogCount(game.wave);
+    const from = game.enemies.length;
     for (let i = 0; i < count; i++) {
         const x = spawnX();
         const y = 100;
@@ -2305,12 +2700,14 @@ function spawnWave() {
 
         game.enemies.push(new Frog(x, y, type));
     }
+    pickGold(game.wave, from);
 }
 
 function spawnMultiWave(fromWave, toWave) {
-    if (game.player) game.waveStartHealth = game.player.health;
+    startWaveCounters();
     for (let w = fromWave; w <= toWave; w++) {
         const count = getWaveFrogCount(w);
+        const from = game.enemies.length;
         for (let i = 0; i < count; i++) {
             const x = spawnX();
             // Spread y positions vertically for a "raining frogs" effect
@@ -2321,6 +2718,7 @@ function spawnMultiWave(fromWave, toWave) {
             if (w > 5 && Math.random() < 0.1) type = 'large';
             game.enemies.push(new Frog(x, y, type));
         }
+        pickGold(w, from);
     }
 }
 
@@ -2514,6 +2912,9 @@ function update() {
     }
     if (game.dyingTicks > 0) return;   // the snake just died
 
+    updatePickups();
+    updatePower();
+
     for (let i = 0; i < game.enemies.length; i++) game.enemies[i].update();
     if (game.dyingTicks > 0) return;
 
@@ -2621,7 +3022,7 @@ function render(alpha = 1) {
     const blend = !game.paused && game.countdown === 0 && game.hitPause === 0 && game.dyingTicks === 0;
     const a = blend ? alpha : 1;
     game.time = (game.tick + a) * CONFIG.TICK_MS;
-    const lists = [game.lilyPads, game.enemies, game.particles];
+    const lists = [game.lilyPads, game.enemies, game.particles, game.pickups];
     if (game.player) lists.push([game.player]);
     if (a < 1) lists.forEach(l => blendAll(a, l));
 
@@ -2641,13 +3042,24 @@ function render(alpha = 1) {
         game.player.draw(ctx);
     }
 
-    for (let i = 0; i < game.enemies.length; i++) game.enemies[i].draw(ctx);
+    // The gold frog is drawn after every other frog, with its twinkle.
+    let golds = null;
+    for (let i = 0; i < game.enemies.length; i++) {
+        const e = game.enemies[i];
+        if (e.gold) (golds || (golds = [])).push(e); else e.draw(ctx);
+    }
+    if (golds) for (const g of golds) { g.draw(ctx); if (g.alive) drawTwinkle(ctx, g); }
+
+    if (game.player && !game.player.dead) drawPowerFx(ctx, game.player);
 
     // In a swarm, a little bobbing chevron says which one is you.
     if (game.player && !game.player.dead && game.enemies.length > CONFIG.MARKER_MIN_FROGS) drawPlayerMarker(ctx, game.player);
 
     // Draw particles
     for (let i = 0; i < game.particles.length; i++) game.particles[i].draw(ctx);
+
+    // Hearts and power-up orbs, over the swarm
+    drawPickups(ctx);
 
     // Hit flashes (the person's own effect_hit art)
     const hit = assets.get('effect_hit');
@@ -2670,10 +3082,22 @@ function render(alpha = 1) {
             ctx.globalAlpha = Math.min(1, pu.life / 15);
             const x = Math.max(70, Math.min(CONFIG.CANVAS_WIDTH - 70, pu.x));
             const y = Math.max(30, pu.y - 10);
-            ctx.font = pu.keep ? 'bold 30px "Courier New", monospace' : 'bold 22px "Courier New", monospace';
-            ctx.strokeText(pu.text, x, y);
+            ctx.font = pu.big ? 'bold 38px "Courier New", monospace' : pu.keep ? 'bold 30px "Courier New", monospace' : 'bold 22px "Courier New", monospace';
+            const px = pu.big ? Math.max(150, Math.min(CONFIG.CANVAS_WIDTH - 150, pu.x)) : x;
+            if (pu.stroke) {
+                // Power-up name: white with a gold outline (inside a dark one), so it never reads as score
+                ctx.lineWidth = 9;
+                ctx.strokeText(pu.text, px, y);
+                ctx.lineWidth = 5;
+                ctx.strokeStyle = pu.stroke;
+                ctx.strokeText(pu.text, px, y);
+                ctx.strokeStyle = '#1d3a1f';
+                ctx.lineWidth = 4;
+            } else {
+                ctx.strokeText(pu.text, px, y);
+            }
             ctx.fillStyle = pu.color || '#f2d33a';
-            ctx.fillText(pu.text, x, y);
+            ctx.fillText(pu.text, px, y);
         }
         ctx.globalAlpha = 1;
     }
@@ -2744,7 +3168,12 @@ function updateHUD() {
     const hud = game.hudElements;
     const last = hud.last;
     const set = (key, el, prop, value) => {
-        if (el && last[key] !== value) { last[key] = value; if (prop === 'width') el.style.width = value; else el[prop] = value; }
+        if (el && last[key] !== value) {
+            last[key] = value;
+            if (prop === 'width') el.style.width = value;
+            else if (prop === 'dataset_blink') el.classList.toggle('blink', value);
+            else el[prop] = value;
+        }
     };
 
     set('health', hud.healthBar, 'width', game.player.health + '%');
@@ -2766,6 +3195,20 @@ function updateHUD() {
         set('wave', hud.waveNumber, 'textContent', `Wave ${game.wave}`);
     }
     set('frogs', hud.enemyCount, 'textContent', `Frogs: ${game.enemies.length}`);
+
+    // Gold frog mark beside the wave counter, and the power-up chip
+    set('goldMark', hud.goldMark, 'hidden', game.goldAlive <= 0);
+    const pw = game.power;
+    set('chip', hud.powerChip, 'hidden', !pw);
+    if (pw) {
+        set('chipId', hud.powerChip, 'className', 'power-chip pc-' + pw.id);
+        set('chipIcon', hud.powerIcon, 'src', `graphics/ui/pw_${pw.id}.png`);
+        set('chipName', hud.powerName, 'textContent', POWER_NAMES[pw.id]);
+        const left = Math.max(0, pw.ticks / CONFIG.DROPS.POWER_TICKS);
+        const q = Math.ceil(left * 120) / 120;
+        if (last.chipLeft !== q) { last.chipLeft = q; hud.powerChip.style.setProperty('--left', q.toFixed(4)); }
+        set('chipBlink', hud.powerChip, 'dataset_blink', pw.ticks <= CONFIG.DROPS.BLINK_TICKS);
+    }
 }
 
 // Parse Game Over URL parameters for shareable results
@@ -3427,7 +3870,8 @@ window.__game = {
         waveStartHealth: game.waveStartHealth,
         lastHeal: game.lastHeal,
         snake: game.player ? game.player.variant.id : game.selectedSnakeId,
-        player: game.player ? { x: Math.round(game.player.x), y: Math.round(game.player.y), state: game.player.state, onGround: game.player.onGround, inWater: game.player.inWater } : null,
+        player: game.player ? { x: Math.round(game.player.x), y: Math.round(game.player.y), state: game.player.state, onGround: game.player.onGround, inWater: game.player.inWater,
+            rollTicks: game.player.rollTimer, invulnerable: game.player.invulnerable, facing: game.player.facing } : null,
         paused: game.paused,
         countdown: game.countdown,
         dying: game.dyingTicks > 0,
@@ -3439,6 +3883,15 @@ window.__game = {
         vibration: Save.data.vibration,
         rumbles: game.rumbles,
         muted: AudioEngine.muted,
+        // Drops and power-ups (issue #3)
+        kills: game.defeatedFrogs.length,
+        power: game.power ? { id: game.power.id, ticksLeft: game.power.ticks } : null,
+        shellHits: game.shellHits,
+        pickups: game.pickups.map(k => ({ kind: k.kind, x: Math.round(k.x + k.w / 2), y: Math.round(k.y + k.h / 2), ticksLeft: k.life })),
+        gold: game.enemies.filter(f => f.gold && f.alive).map(f => ({ x: Math.round(f.x + f.width / 2), y: Math.round(f.y + f.height / 2), type: f.type, health: f.health })),
+        waveDamage: game.waveDamage,
+        heartsThisWave: game.heartsThisWave,
+        airJumps: game.airJumps,
     }),
     frames: () => loop.frameLog,
     levels: () => 0,     // endless waves
@@ -3460,13 +3913,39 @@ window.__game = {
     resetPerf: () => { loop.perf = { n: 0, sum: 0, worst: 0, over: 0, iv: [] }; },
     input: () => ({ ...input }),
     audioState: () => ({ context: AudioEngine.ctx ? AudioEngine.ctx.state : 'none', muted: AudioEngine.muted, unlocked: AudioEngine.unlocked,
-        volumes: { ...AudioEngine.volumes }, effects: Object.keys(AudioEngine.buffers).length, music: Music.state() }),
+        volumes: { ...AudioEngine.volumes }, effects: Object.keys(AudioEngine.buffers).length, music: Music.state(),
+        recent: [...AudioEngine.recent] }),
     view: () => ({ ...view }),
 };
 if (TEST_MODE) {
     window.__game.seekMusic = (t) => Music.seek(t);
     // Set health without dying (healing tests).
-    window.__game.setHealth = (n) => { if (game.player) game.player.health = Math.max(1, Math.min(100, n | 0)); };
+    // Lowering it counts as damage taken this wave (the heal uses waveDamage, issue #3).
+    window.__game.setHealth = (n) => {
+        const p = game.player;
+        if (!p) return;
+        const h = Math.max(1, Math.min(100, n | 0));
+        game.waveDamage = Math.max(0, game.waveDamage + p.health - h);
+        p.health = h;
+    };
+    // Drops and power-ups (issue #3)
+    window.__game.givePower = (id) => { if (game.player && POWER_NAMES[id]) startPower(id); return game.power && game.power.id; };
+    window.__game.dropPickup = (kind, x, y) => {
+        if (kind !== 'heart' && !POWER_NAMES[kind]) return false;
+        dropPickup(kind, x, y);
+        return true;
+    };
+    window.__game.killGold = () => {
+        let n = 0;
+        game.enemies.forEach(f => { if (f.gold && f.alive) { f.takeDamage(f.health + 1); n++; } });
+        return n;
+    };
+    window.__game.rollDrops = (n) => {
+        const out = {};
+        for (const id of Object.keys(CONFIG.DROPS.POWER_WEIGHTS)) out[id] = 0;
+        for (let i = 0; i < n; i++) out[rollPower()]++;
+        return out;
+    };
     // Defeat every frog through the normal path, as if the snake had.
     window.__game.clearWave = () => { game.enemies.forEach(f => { if (f.alive) f.takeDamage(f.health + 1); }); };
 }

@@ -169,6 +169,7 @@
                             <p><img src="graphics/ui/icon_roll.png" class="tip-icon" alt=""> Roll into frogs or whip them!</p>
                             <p><img src="graphics/ui_combo_star.png" class="tip-icon" alt=""> Chain attacks for combo bonuses!</p>
                             <p><span class="tip-heal" aria-hidden="true">+</span> Clear a wave to win back half the health it cost!</p>
+                            <p><img src="graphics/ui/heart.png" class="tip-icon" alt=""> Grab hearts; the gold frog drops a power-up!</p>
                             <p id="reportShortcutLine" hidden><span class="keys">Ctrl+Shift+F</span> report a bug</p>
                         </div>
                     </div>
@@ -190,11 +191,16 @@
                             </div>
                             <div class="combo">Combo: <span id="player-combo">0</span><img id="comboStar" class="combo-star" src="graphics/ui_combo_star.png" alt=""></div>
                         </div>
+                        <div id="powerChip" class="power-chip" hidden>
+                            <span class="pc-ring"><img id="powerIcon" class="pc-icon" src="graphics/ui/pw_longroll.png" alt=""></span>
+                            <span id="powerName" class="pc-name">Long roll</span>
+                        </div>
                     </div>
                 </div>
                 <div class="wave-info">
                     <div id="waveNumber">Wave 1</div>
                     <div id="enemyCount">Frogs: 0</div>
+                    <img id="goldMark" class="gold-mark" src="graphics/frog_small_idle.png" alt="Gold frog" title="A gold frog is out" hidden>
                 </div>
                 <div class="hud-buttons">
                     <button id="fullscreenBtn" class="hud-btn touch-only" aria-label="Full screen"><svg class="glyph" aria-hidden="true"><use href="#g-full"/></svg></button>

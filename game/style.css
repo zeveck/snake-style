@@ -1685,3 +1685,55 @@ body.ready[data-screen="title"] .corner-link { display: block; }
     .instructions-content > .tips { grid-column: 2; grid-row: 2; align-self: start; }
     .instructions-content > .tips p { text-align: left; }
 }
+
+/* Power-up chip (issue #3): in the player panel; icon in a ring that empties over 12 s */
+.hud-top { flex-wrap: wrap; }
+.power-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-basis: 100%;
+    margin-top: 2px;
+    --left: 1;
+}
+.power-chip[hidden] { display: none; }
+.pc-ring {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    padding: 3px;
+    box-sizing: border-box;
+    background: conic-gradient(#f2d33a calc(var(--left) * 360deg), rgba(29, 58, 31, 0.9) 0);
+    box-shadow: 0 0 0 2px #1d3a1f;
+}
+.pc-icon { width: 100%; height: 100%; display: block; image-rendering: pixelated; border-radius: 50%; background: #1d3a1f; }
+.pc-name { color: #fff; font-weight: bold; font-size: 0.95rem; text-shadow: 0 0 3px #1d3a1f, 1px 1px 0 #8a6a00; white-space: nowrap; }
+.power-chip.blink .pc-ring { animation: chipBlink 0.27s steps(2, jump-none) infinite; }
+@keyframes chipBlink { from { opacity: 1; } to { opacity: 0.25; } }
+/* Touch (landscape and upright): the chip sits in the HUD strip, beside the health box, name hidden */
+body.touch-mode .hud-top { flex-wrap: nowrap; }
+body.touch-mode .power-chip { flex-basis: auto; margin-top: 0; }
+body.touch-mode .pc-ring { width: 34px; height: 34px; }
+body.touch-mode .pc-name { display: none; }
+
+/* A gold frog is out: a small gold frog mark beside the wave counter */
+.wave-info { position: absolute; }
+.gold-mark {
+    position: absolute;
+    left: calc(100% + 6px);
+    top: 50%;
+    transform: translateY(-50%);
+    width: 30px;
+    height: 30px;
+    object-fit: contain;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 0 2px #1d3a1f) drop-shadow(0 0 4px rgba(242, 211, 58, 0.8));
+}
+.gold-mark[hidden] { display: none; }
+body.touch-mode .gold-mark { width: 24px; height: 24px; left: calc(100% + 4px); }
+@media (prefers-reduced-motion: reduce) { .power-chip.blink .pc-ring { animation-duration: 0.8s; } }
+/* Short landscape phones: the tips (now four lines) stay above the fold */
+@media (max-height: 420px) and (min-width: 600px) {
+    #instructions .instructions-content > .tips p { line-height: 1.3; margin: 4px 0; }
+}

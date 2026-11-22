@@ -7,11 +7,11 @@
 // gameplay 0.5) live in each track's gain.
 
 const SFX_FILES = ['whip', 'roll', 'hit', 'croak', 'splash', 'jump', 'hurt', 'wave',
-    'gameover', 'land', 'combo', 'best', 'click', 'heal'];
+    'gameover', 'land', 'combo', 'best', 'click', 'heal', 'heart', 'powerup', 'powerdown', 'shell'];
 // Never skipped; they duck the other effects by ~6 dB while they play.
 const SFX_PRIORITY = new Set(['hurt', 'wave', 'gameover', 'best']);
 // Pitch never varies for these.
-const SFX_FIXED_PITCH = new Set(['wave', 'gameover', 'best', 'click', 'heal']);
+const SFX_FIXED_PITCH = new Set(['wave', 'gameover', 'best', 'click', 'heal', 'heart', 'powerup', 'powerdown']);
 const SFX_MAX_VOICES = { hit: 3, croak: 3 };
 const SFX_GAP_MS = 45;
 
@@ -28,6 +28,7 @@ const AudioEngine = {
     muted: true,
     volumes: { overall: 0.6, music: 1.0, sfx: 1.0 },
     duckUntil: 0,
+    recent: [],         // names of the last effects actually played (test hook)
 
     // Called from a real user gesture (key, click, touch): only those count
     // as permission to play sound. Controller presses don't.
@@ -135,6 +136,8 @@ const AudioEngine = {
             src.connect(this.sfxNormal);
         }
         this.voices[name] = (this.voices[name] || 0) + 1;
+        this.recent.push(name);
+        if (this.recent.length > 40) this.recent.shift();
         src.onended = () => { this.voices[name] = Math.max(0, (this.voices[name] || 1) - 1); };
         src.start();
         return true;

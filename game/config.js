@@ -45,6 +45,30 @@ const CONFIG = {
     MARKER_MIN_FROGS: 20,       // a chevron marks the snake while more frogs than this are out
     SPAWN_SAFE_BAND: 100,       // frogs don't drop within this many px of the snake's centre
 
+    // Drops and power-ups (issue #3)
+    DROPS: {
+        HEART_EVERY_KILLS: 40,      // every 40th frog defeated in a run drops a heart
+        HEART_HEAL: 10,
+        HEARTS_PER_WAVE_MAX: 6,
+        HEART_LIFE_TICKS: 360,      // 6 s on screen
+        ORB_LIFE_TICKS: 480,        // 8 s on screen
+        BLINK_TICKS: 120,           // blink in the last 2 s (pickups and the HUD chip)
+        MAX_HEARTS_ON_SCREEN: 3,    // a 4th replaces the oldest
+        POWER_TICKS: 720,           // 12 s
+        POWER_WEIGHTS: { longroll: 30, shell: 30, megawhip: 30, doublejump: 10 },
+        GOLD_FROM_WAVE: 2,
+        GOLD_HEALTH_MULT: 2,
+        GOLD_HUE: 50,               // hue of the gold tint; poison hues within GOLD_HUE_AVOID are rerolled
+        GOLD_HUE_AVOID: 30,
+        MEGA_WHIP_REACH: 200,
+        LONG_ROLL_VX: 22.5,
+        LONG_ROLL_TICKS: 45,
+        LONG_ROLL_COOLDOWN: 60,
+        SHELL_HITS: 3,
+        SHELL_INVULNERABLE_TICKS: 60,
+        DOUBLE_JUMP_REARM: 0.4,     // touch stick must come back below 40% of its radius
+    },
+
     // Music loop points (seconds in each file): the intro plays once, then
     // bodyStart..bodyEnd loops with a short crossfade; the outro never plays.
     MUSIC: {
