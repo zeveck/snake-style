@@ -1,0 +1,9 @@
+{
+  "level": "wave 1 (5 frogs)",
+  "how": "Waves are random (frog positions and hops), so the proof is a policy played with real key presses, not a fixed timeline: tools/bot-keys.js holds the arrow toward the nearest frog, hops out of the water with ArrowUp, and presses X (whip) or Z (roll) when a frog is within 110 px.",
+  "replay": "playwright-cli -s=<session> open http://127.0.0.1:<port>/ ; press Enter ; playwright-cli -s=<session> run-code --filename=tools/bot-keys.js",
+  "pass": "returns log 'reached wave 2' (state().wave === 2)",
+  "recorded": [
+    { "date": "2026-11-22", "size": "1280x720", "secs": 6.8, "result": "reached wave 2", "health_left": 73 }
+  ]
+}

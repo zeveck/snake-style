@@ -1,6 +1,6 @@
 # Assets
 
-Budget: $20. Spent so far: **$0.00**.
+Budget: $30 (raised from $20 at build, request 17). Spent so far: **$2.04**.
 
 ## Original (kept, the person's own; cost $0)
 
@@ -37,6 +37,31 @@ All images get downscaled in the build (size rule in GAME_DESIGN.md); none regen
 | guide check | `check_guide.png` | same, with the logical y=500 line drawn | $0 |
 | mock_title, mock_frame | — | skipped (cut list items 1) | $0 |
 
-## Sound effects (to make in the build)
+## Sound effects (audiogen, ElevenLabs creator plan)
 
-13 × ~2 tries × ~$0.12 ≈ $3.10. Not started.
+All in `game/audio/sfx/sfx_<name>.mp3`, 128 kbps; prompt suffix ", cartoon video game sound effect, dry, no reverb, no music, no voice". Peaks ≤ −1 dB; rejected takes in `.gamegen/candidates/sfx/`. Verdicts by measurement (envelope, bands); to be heard in the play-test.
+
+| ID | Prompt (short) | Tries | Est. cost | Notes |
+|---|---|---|---|---|
+| sfx_whip | quick wet tongue lash, slurpy thwip | 1 | $0.12 | 0.44 s, −16 LUFS |
+| sfx_roll | one quick spinning whoosh | 2 | $0.24 | 0.55 s; take 1 cut off |
+| sfx_hit | punchy cartoon thwack | 1 | $0.12 | 0.29 s |
+| sfx_croak | single short squeaky croak | 1 | $0.12 | 0.37 s; pitched per type in game |
+| sfx_splash | small water plop | 1 | $0.12 | 0.50 s, −20 tier |
+| sfx_jump | short springy boing | 1 | $0.12 | 0.29 s, −20 tier |
+| sfx_hurt | snake hiss + thump | 2 | $0.24 | 0.47 s; kept take 1 (has thump) |
+| sfx_wave | swampy bullfrog horn swell | 1 | $0.12 | 1.33 s |
+| sfx_gameover | sad trombone wah-wah + ba-dum-tss | 3 | $0.36 | 1.70 s; take 1 had the clearest 3-part shape |
+| sfx_land | soft leafy pat | 1 | $0.12 | 0.29 s, −20 tier |
+| sfx_combo | rising sparkle chime | 1 | $0.12 | 0.63 s |
+| sfx_best | short cheerful fanfare | 1 | $0.12 | 1.20 s |
+| sfx_click | soft wooden UI tick | 1 | $0.12 | 0.13 s, −24 tier |
+
+**Sound total: $2.04.**
+
+## Music (original tracks, re-encoded)
+
+128 kbps CBR, same names, originals backed up in `.gamegen/music-originals/`. Loop points measured (`.gamegen/music-loops.json`), linear 200 ms crossfade:
+- Title, 112 BPM: body 62.613 → 124.756 s (29 bars; a repeated chorus, seam −0.24 dB, similarity 0.92). The "last full bar" option (24.041 → 139.756) was rejected for a −2.85 dB step.
+- Game, 150 BPM: body 67.628 → 131.628 s (40 bars, seam +0.65 dB, similarity 0.89).
+- Size 6.8 MB → 4.6 MB. Cost $0.

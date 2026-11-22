@@ -5,6 +5,23 @@
     -webkit-tap-highlight-color: transparent;
 }
 
+/* Safe areas: CSS variables so the test-only ?insets= can override them */
+:root {
+    --sa-l: env(safe-area-inset-left, 0px);
+    --sa-t: env(safe-area-inset-top, 0px);
+    --sa-r: env(safe-area-inset-right, 0px);
+    --sa-b: env(safe-area-inset-bottom, 0px);
+    --vh: 100dvh;
+    --btn: 68px;
+    --yellow: #f2d33a;
+    --ui-dark: #1d3a1f;
+    --logo-bottom: 300px;
+}
+
+html, body {
+    height: 100%;
+}
+
 body {
     font-family: 'Courier New', monospace;
     background: linear-gradient(135deg, #1a4d2e 0%, #0f2615 100%);
@@ -13,11 +30,35 @@ body {
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    overscroll-behavior: none;
 }
+
+#insetProbe {
+    position: fixed;
+    left: 0; top: 0;
+    width: 0; height: 0;
+    visibility: hidden;
+    pointer-events: none;
+    padding: var(--sa-t) var(--sa-r) var(--sa-b) var(--sa-l);
+}
+
+.glyph {
+    width: 1em;
+    height: 1em;
+    fill: currentColor;
+    vertical-align: -0.12em;
+    shape-rendering: crispEdges;
+    flex-shrink: 0;
+}
+
+button .glyph { margin-right: 0.4em; }
+
+h1, h2, h3, p, button { text-wrap: balance; }
 
 #gameContainer {
     width: 100vw;
-    height: 100vh;
+    height: var(--vh);
     position: relative;
     display: flex;
     align-items: center;
@@ -93,94 +134,9 @@ body {
     box-shadow: 0 2px 4px rgba(0,0,0,0.3);
 }
 
-#instructions {
-    margin-top: 30px;
-    max-width: 800px;
-    background: rgba(0,0,0,0.3);
-    padding: 20px;
-    border-radius: 10px;
-    position: relative;
-}
-
-.instructions-header {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    margin-bottom: 0;
-}
-
-.instructions-content {
-    display: block;
-}
-
-/* Close instructions button - hidden by default */
-.close-instructions-btn {
-    display: none;
-    background: rgba(255, 255, 255, 0.2);
-    color: white;
-    border: 2px solid rgba(255, 255, 255, 0.4);
-    width: 35px;
-    height: 35px;
-    border-radius: 50%;
-    font-size: 1.3rem;
-    cursor: pointer;
-    transition: all 0.3s;
-    font-family: 'Courier New', monospace;
-    line-height: 1;
-    flex-shrink: 0;
-    margin-left: 15px;
-}
-
-.close-instructions-btn:hover {
-    background: rgba(255, 255, 255, 0.3);
-    transform: scale(1.1);
-}
-
-.close-instructions-btn:active {
-    transform: scale(0.95);
-}
-
-#instructions h2 {
-    font-size: clamp(1.5rem, 4vw, 2rem);
-    margin-bottom: 20px;
-    color: #4CAF50;
-}
-
-#instructions h3 {
-    font-size: clamp(1rem, 3vw, 1.3rem);
-    margin-top: 15px;
-    margin-bottom: 10px;
-    color: #76d275;
-}
-
-#instructions p {
-    font-size: clamp(0.9rem, 2.5vw, 1.1rem);
-    margin: 8px 0;
-    line-height: 1.5;
-}
-
-.controls-section, .tips {
-    margin: 20px 0;
-}
-
-.controls-section p {
-    font-size: clamp(0.75rem, 2vw, 0.95rem);
-}
-
 /* Game Screen */
 #gameScreen {
     background: #1a4d2e;
-}
-
-#gameCanvas {
-    display: block;
-    background: #2d5f3f;
-    border: 3px solid #1a3a2a;
-    box-shadow: 0 0 30px rgba(0,0,0,0.8);
-    max-width: 100%;
-    max-height: calc(100vh - 100px);
-    image-rendering: crisp-edges;
-    image-rendering: pixelated;
 }
 
 /* HUD */
@@ -263,29 +219,6 @@ body {
     transform: translateX(-50%);
 }
 
-.pause-btn {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    background: rgba(0, 0, 0, 0.7);
-    color: white;
-    border: 2px solid #4CAF50;
-    border-radius: 8px;
-    padding: 10px 15px;
-    font-size: 1.5rem;
-    cursor: pointer;
-    pointer-events: auto;
-    z-index: 100;
-}
-
-.pause-btn:hover {
-    background: rgba(76, 175, 80, 0.3);
-}
-
-.pause-btn:active {
-    background: rgba(76, 175, 80, 0.5);
-}
-
 .pause-overlay {
     position: absolute;
     top: 0;
@@ -297,7 +230,6 @@ body {
     align-items: center;
     justify-content: center;
     z-index: 1000;
-    cursor: pointer;
 }
 
 .pause-content {
@@ -326,27 +258,6 @@ body {
 #enemyCount {
     font-size: clamp(0.8rem, 2vw, 1rem);
     color: #fff;
-}
-
-/* Mobile/Desktop Controls */
-.mobile-only {
-    display: none;
-}
-
-.desktop-only {
-    display: block;
-}
-
-@media (max-width: 768px), (pointer: coarse) {
-    .mobile-only {
-        display: block;
-    }
-    .desktop-only {
-        display: none;
-    }
-    #mobileControls {
-        display: flex;
-    }
 }
 
 #desktopControls {
@@ -385,105 +296,6 @@ body {
     font-weight: bold;
     font-family: monospace;
     border: 1px solid rgba(255, 255, 255, 0.3);
-}
-
-#mobileControls {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: 220px;
-    display: none;
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-    width: 100%;
-    padding: 0 20px;
-    gap: 20px;
-    background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.4) 100%);
-    pointer-events: all;
-}
-
-#mobileControls.active {
-    display: flex;
-}
-
-.joystick-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-}
-
-.joystick-base {
-    width: 100px;
-    height: 100px;
-    background: rgba(255, 255, 255, 0.1);
-    border: 3px solid rgba(255, 255, 255, 0.3);
-    border-radius: 50%;
-    position: relative;
-    touch-action: none;
-}
-
-.joystick-stick {
-    width: 40px;
-    height: 40px;
-    background: radial-gradient(circle, rgba(76,175,80,0.9) 0%, rgba(76,175,80,0.6) 100%);
-    border: 2px solid #4CAF50;
-    border-radius: 50%;
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    transition: all 0.1s ease-out;
-}
-
-.joystick-label {
-    margin-top: 8px;
-    font-size: 0.9rem;
-    color: rgba(255, 255, 255, 0.7);
-}
-
-.action-buttons {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    justify-content: center;
-}
-
-.action-btn {
-    width: 70px;
-    height: 70px;
-    border-radius: 50%;
-    border: 3px solid;
-    font-weight: bold;
-    font-size: 0.85rem;
-    cursor: pointer;
-    transition: all 0.1s;
-    touch-action: none;
-    font-family: 'Courier New', monospace;
-}
-
-.roll-btn {
-    background: radial-gradient(circle, #4CAF50 0%, #2d6a2f 100%);
-    border-color: #1a4d1a;
-    color: white;
-}
-
-.roll-btn:active {
-    background: radial-gradient(circle, #2d6a2f 0%, #4CAF50 100%);
-    transform: scale(0.95);
-}
-
-.whip-btn {
-    background: radial-gradient(circle, #FF9800 0%, #E65100 100%);
-    border-color: #bf360c;
-    color: white;
-}
-
-.whip-btn:active {
-    background: radial-gradient(circle, #E65100 0%, #FF9800 100%);
-    transform: scale(0.95);
 }
 
 /* Game Over Screen */
@@ -772,205 +584,6 @@ body {
     image-rendering: pixelated;
 }
 
-/* Responsive adjustments */
-@media (max-width: 768px) {
-    #hud {
-        font-size: 0.8rem;
-    }
-
-    .player-hud {
-        min-width: 120px;
-        padding: 8px;
-    }
-
-    #gameCanvas {
-        max-height: calc(100vh - 280px);
-    }
-}
-
-@media (max-height: 700px) {
-    #instructions {
-        padding: 15px;
-        margin-top: 20px;
-    }
-
-    #instructions h2 {
-        margin-bottom: 12px;
-    }
-
-    #instructions h3 {
-        margin-top: 10px;
-        margin-bottom: 6px;
-    }
-
-    #instructions p {
-        margin: 5px 0;
-    }
-
-    .controls-section, .tips {
-        margin: 12px 0;
-    }
-}
-
-@media (max-height: 600px) {
-    /* Position instructions at bottom, collapsed by default */
-    #instructions {
-        position: fixed;
-        bottom: 25px;
-        left: 50%;
-        transform: translateX(-50%);
-        margin: 0;
-        width: fit-content;
-        max-width: min(250px, 90%);
-        padding: 10px 16px;
-        cursor: pointer;
-        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-        z-index: 999;
-        background: rgba(0, 0, 0, 0.5);
-    }
-
-    .instructions-header {
-        margin-bottom: 0;
-        width: auto;
-    }
-
-    #instructions .instructions-header h2 {
-        font-size: clamp(1.2rem, 3vw, 1.5rem);
-        margin: 0;
-        white-space: nowrap;
-    }
-
-    #instructions:not(.expanded) .instructions-header h2 {
-        margin-bottom: 0;
-    }
-
-    .instructions-content {
-        max-height: 0;
-        overflow: hidden;
-        transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    .close-instructions-btn {
-        display: none;
-    }
-
-    /* When instructions are expanded - higher specificity to override #titleScreen #instructions */
-    #titleScreen #instructions.expanded {
-        position: fixed !important;
-        top: 10px;
-        bottom: 10px;
-        left: 10px;
-        right: 10px;
-        max-width: none;
-        width: auto;
-        transform: none;
-        padding: 20px;
-        cursor: default;
-        overflow-y: auto;
-        z-index: 1000;
-        background: rgba(0, 0, 0, 0.7);
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-    }
-
-    #instructions.expanded .instructions-header {
-        width: 100%;
-        max-width: 800px;
-        text-align: center;
-    }
-
-    #instructions.expanded .instructions-header h2 {
-        font-size: clamp(1.5rem, 4vw, 2rem);
-        margin-bottom: 15px;
-    }
-
-    #instructions.expanded .instructions-content {
-        max-height: none;
-        overflow: visible;
-        max-width: 800px;
-        width: 100%;
-    }
-
-    #instructions.expanded .close-instructions-btn {
-        display: block;
-        position: absolute;
-        top: 20px;
-        right: 20px;
-        background: none;
-        border: none;
-        border-radius: 0;
-        width: auto;
-        height: auto;
-        font-size: 2rem;
-        padding: 8px;
-        margin: 0;
-        opacity: 0.8;
-    }
-
-    #instructions.expanded .close-instructions-btn:hover {
-        opacity: 1;
-        background: rgba(255, 255, 255, 0.1);
-        transform: scale(1.1);
-    }
-
-    #instructions.expanded .close-instructions-btn:active {
-        transform: scale(0.95);
-    }
-
-    #instructions h3 {
-        margin-top: 10px;
-        margin-bottom: 6px;
-    }
-
-    #instructions p {
-        margin: 5px 0;
-    }
-
-    .controls-section, .tips {
-        margin: 10px 0;
-    }
-}
-
-@media (orientation: landscape) and (max-height: 500px) {
-    #instructions {
-        padding: 10px 16px;
-        margin-top: 10px;
-    }
-
-    #instructions h2 {
-        margin-bottom: 0;
-    }
-
-    #instructions h3 {
-        margin-top: 4px;
-        margin-bottom: 3px;
-    }
-
-    #instructions p {
-        margin: 2px 0;
-    }
-
-    .controls-section, .tips {
-        margin: 6px 0;
-    }
-
-    #mobileControls {
-        height: 180px;
-    }
-
-    .joystick-base {
-        width: 80px;
-        height: 80px;
-    }
-
-    .action-btn {
-        width: 60px;
-        height: 60px;
-        font-size: 0.75rem;
-    }
-}
-
 /* Version Number */
 #version {
     position: fixed;
@@ -1136,52 +749,588 @@ body {
     background: #45a049;
 }
 
-/* Title Screen Canvas */
+
+/* ================= Title ================= */
 #titleCanvas {
     position: absolute;
     top: 0;
     left: 0;
-    width: 100%;
-    height: 100%;
     z-index: 0;
 }
 
+#titleScreen {
+    justify-content: flex-start;
+    padding: 0;
+    overflow: hidden;
+}
+
 #titleScreen .title-overlay {
-    position: relative;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(var(--logo-bottom) + 12px);
     z-index: 1;
-    padding-top: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 0 16px;
     pointer-events: none;
 }
 
+#titleScreen .title-overlay > * { pointer-events: auto; }
 
-/* Position Start button with proper margin */
-#titleScreen #startBtn {
-    margin-top: 50px;
+.title-best {
+    font-size: clamp(0.95rem, 2.4vw, 1.2rem);
+    font-weight: bold;
+    color: #FFD700;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.9);
 }
 
-/* Increase margin on larger screens for better centering */
-@media (min-height: 700px) {
-    #titleScreen #startBtn {
-        margin-top: 360px;
-    }
+.press-any {
+    font-size: 0.85rem;
+    color: rgba(255,255,255,0.85);
+    text-shadow: 1px 1px 3px rgba(0,0,0,0.9);
 }
 
-#titleScreen .title-overlay * {
+.sound-hint {
+    font-size: 0.9rem;
+    color: var(--yellow);
+    background: rgba(0,0,0,0.6);
+    padding: 4px 10px;
+    border-radius: 6px;
+}
+
+.title-links {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.link-btn {
+    background: rgba(0,0,0,0.55);
+    color: #fff;
+    border: 2px solid rgba(76,175,80,0.7);
+    border-radius: 8px;
+    padding: 8px 16px;
+    min-height: 44px;
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+    font-size: clamp(0.9rem, 2.2vw, 1.05rem);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+}
+
+.link-btn:hover { border-color: #4CAF50; background: rgba(0,0,0,0.75); }
+.link-btn .glyph { color: var(--yellow); }
+
+/* How to play: a panel that opens on demand */
+#instructions {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 1500;
+    background: rgba(0,0,0,0.6);
+    align-items: center;
+    justify-content: center;
+    padding: max(10px, var(--sa-t)) max(10px, var(--sa-r)) max(10px, var(--sa-b)) max(10px, var(--sa-l));
+}
+
+#instructions.expanded { display: flex; }
+
+.instructions-box {
+    background: rgba(10, 30, 15, 0.95);
+    border: 2px solid #4CAF50;
+    border-radius: 12px;
+    width: min(760px, 100%);
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 14px 18px;
+}
+
+.instructions-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    margin-bottom: 6px;
+}
+
+#instructions h2 {
+    font-size: clamp(1.3rem, 4vw, 1.8rem);
+    color: #4CAF50;
+}
+
+.close-instructions-btn {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.12);
+    border: 2px solid rgba(255,255,255,0.35);
+    color: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+}
+
+.close-instructions-btn .glyph { margin: 0; }
+
+.instructions-content {
+    overflow-y: auto;
+    text-align: center;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+}
+
+#instructions h3 {
+    font-size: clamp(1rem, 3vw, 1.2rem);
+    margin: 10px 0 4px;
+    color: #76d275;
+}
+
+#instructions p {
+    font-size: clamp(0.85rem, 2.3vw, 1rem);
+    margin: 5px 0;
+    line-height: 1.5;
+}
+
+.tip-icon {
+    height: 1.4em;
+    width: auto;
+    vertical-align: middle;
+    image-rendering: auto;
+}
+
+.pad-note { color: var(--yellow); }
+
+/* Which words show: keys, touch or controller (whatever was used last) */
+.for-keys, .for-touch, .for-pad, .hint-pad { display: none; }
+body[data-hints="keys"] .for-keys,
+body[data-hints="touch"] .for-touch,
+body[data-hints="pad"] .for-pad,
+body.pad-seen .for-pad { display: block; }
+body[data-hints="pad"] .hint-keys { display: none; }
+body[data-hints="pad"] .hint-pad { display: inline; }
+body.touch-mode .press-any .hint-keys { display: none; }
+body.pad-seen .hint-pad-unseen,
+body.touch-mode .hint-pad-unseen { display: none; }
+body.touch-mode:not(.pad-seen) .press-any { display: none; }
+
+/* Controller button names */
+.pad-btn {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: -0.2em;
+}
+.pad-text {
+    font-weight: bold;
+    background: var(--ui-dark);
+    color: var(--yellow);
+    border: 1px solid var(--yellow);
+    border-radius: 4px;
+    padding: 0 5px;
+    line-height: 1.3;
+    font-size: 0.9em;
+}
+
+/* The controller's focus ring */
+body.input-gamepad .pad-focus {
+    outline: 3px solid var(--yellow) !important;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 6px rgba(242, 211, 58, 0.25), 0 4px 10px rgba(0,0,0,0.5);
+}
+
+/* ================= Game screen ================= */
+#gameScreen {
+    padding: 0;
+    overflow: hidden;
+}
+
+#gameCanvas {
+    position: absolute;
+    display: block;
+    background: #2d5f3f;
+    box-shadow: 0 0 30px rgba(0,0,0,0.8);
+    outline: 3px solid #1a3a2a;
+}
+
+body.touch-mode #gameCanvas {
+    outline: none;
+    box-shadow: none;
+}
+
+.combo-star {
+    height: 1.1em;
+    width: auto;
+    vertical-align: -0.2em;
+    margin-left: 4px;
+    opacity: 0;
+}
+
+.combo-star.pulse { animation: starPulse 0.6s ease-out; }
+
+@keyframes starPulse {
+    0% { opacity: 0; transform: scale(0.4); }
+    30% { opacity: 1; transform: scale(1.5); }
+    100% { opacity: 0; transform: scale(1); }
+}
+
+.hud-buttons {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: flex;
+    gap: 6px;
     pointer-events: auto;
 }
 
-
-/* Only set position: relative when NOT expanded AND screen is large enough */
-@media (min-height: 600px) {
-    #titleScreen #instructions:not(.expanded) {
-        position: relative;
-        z-index: 1;
-    }
+.hud-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.6);
+    border: 2px solid rgba(242, 211, 58, 0.7);
+    color: var(--yellow);
+    font-size: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
 }
 
+.hud-btn .glyph { margin: 0; }
 
-/* Hide text elements since we're drawing on canvas */
-#titleScreen .title-overlay h1,
-#titleScreen .title-overlay .subtitle {
-    display: none;
+.touch-only { display: none !important; }
+body.touch-mode .touch-only { display: flex !important; }
+body.touch-mode .desktop-only { display: none !important; }
+
+/* Pause */
+.pause-content h2 { font-size: clamp(2.2rem, 9vw, 4rem); margin-bottom: 10px; }
+.pause-hint { font-size: 1.1rem; opacity: 0.85; margin-bottom: 8px; }
+.pad-lost { color: #ff8a80; font-weight: bold; margin-bottom: 8px; }
+.pause-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: stretch;
+    width: min(320px, 80vw);
+    margin: 10px auto 0;
+}
+.pause-buttons .game-btn { padding: 10px 20px; font-size: clamp(1rem, 2.6vw, 1.25rem); display: flex; align-items: center; justify-content: center; }
+.pause-buttons .glyph { color: var(--yellow); }
+body.touch-mode .pause-hint .hint-keys { display: none; }
+
+.countdown {
+    position: absolute;
+    left: 50%;
+    top: 40%;
+    transform: translate(-50%, -50%);
+    font-size: clamp(4rem, 18vh, 8rem);
+    font-weight: bold;
+    color: var(--yellow);
+    text-shadow: 4px 4px 0 var(--ui-dark), 0 0 20px rgba(0,0,0,0.8);
+    pointer-events: none;
+    z-index: 900;
+}
+
+/* Touch: slim HUD across the top */
+body.touch-mode #hud {
+    top: max(4px, var(--sa-t));
+    left: max(6px, var(--sa-l));
+    right: max(6px, var(--sa-r));
+    align-items: flex-start;
+    flex-wrap: nowrap;
+    font-size: 0.8rem;
+}
+body.touch-mode .player-hud { padding: 4px 8px; min-width: 0; border-width: 2px; }
+body.touch-mode .player-portrait { width: 34px; height: 34px; }
+body.touch-mode .hud-top { gap: 6px; }
+body.touch-mode .player-name { display: none; }
+body.touch-mode .health-bar { width: 110px; height: 12px; margin-bottom: 2px; border-width: 1px; }
+body.touch-mode .combo { font-size: 0.8rem; }
+body.touch-mode .wave-info { padding: 3px 12px; top: 0; }
+body.touch-mode #waveNumber { font-size: 0.95rem; }
+body.touch-mode #enemyCount { font-size: 0.8rem; }
+body.touch-mode .hud-buttons { right: 50px; }
+body.touch-mode[data-screen="game"] #audioToggle {
+    top: max(4px, var(--sa-t));
+    right: max(6px, var(--sa-r));
+    left: auto;
+    bottom: auto;
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+}
+body.touch-mode[data-screen="game"] #version { display: none; }
+body.touch-mode .audio-tooltip { display: none; }
+
+/* Touch: floating stick in the left 40%, Roll and Whip bottom right */
+#mobileControls {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 50;
+}
+
+#stickArea {
+    position: absolute;
+    left: 0;
+    top: calc(max(4px, var(--sa-t)) + 56px);
+    bottom: 0;
+    width: 40%;
+    pointer-events: auto;
+    touch-action: none;
+}
+
+#stickBase {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    border: 3px solid rgba(242, 211, 58, 0.75);
+    background: rgba(29, 58, 31, 0.35);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s;
+}
+#stickBase.visible { opacity: 1; }
+#stickBase.faded { opacity: 0.25; transition: opacity 0.15s; }
+
+#stickKnob {
+    position: absolute;
+    left: 31px;
+    top: 31px;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: rgba(242, 211, 58, 0.9);
+    border: 3px solid var(--ui-dark);
+}
+
+#stickHint {
+    position: absolute;
+    left: calc(max(8px, var(--sa-l)) + 40px);
+    bottom: 6px;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    border: 3px solid rgba(242, 211, 58, 0.4);
+    opacity: 0;
+    pointer-events: none;
+}
+#stickHint.visible { opacity: 1; }
+
+.action-buttons {
+    position: absolute;
+    right: max(8px, var(--sa-r));
+    bottom: 5px;
+    display: flex;
+    gap: 8px;
+    pointer-events: auto;
+}
+
+.action-btn {
+    width: var(--btn);
+    height: var(--btn);
+    border-radius: 50%;
+    background: rgba(29, 58, 31, 0.7);
+    border: 3px solid rgba(242, 211, 58, 0.85);
+    color: var(--yellow);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    touch-action: none;
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+    font-size: 10px;
+    line-height: 1;
+    transition: transform 0.06s, opacity 0.15s;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.action-btn img {
+    width: 62%;
+    height: auto;
+    pointer-events: none;
+    image-rendering: auto;
+}
+
+.action-btn span { margin-top: 1px; pointer-events: none; }
+.action-btn.pressed { transform: scale(0.9); background: rgba(29, 58, 31, 0.9); }
+.action-btn.faded { opacity: 0.25; }
+.icon-blaze { display: none; }
+body[data-snake="blaze"] .icon-blaze { display: block; }
+body[data-snake="blaze"] .icon-jade { display: none; }
+
+/* Turn your phone */
+.turn-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    background: rgba(10, 25, 14, 0.96);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+}
+.turn-overlay[hidden] { display: none; }
+.turn-pic { width: 128px; height: 128px; }
+.turn-main { font-size: 1.5rem; font-weight: bold; margin: 12px 0 8px; color: #fff; }
+.turn-sub { font-size: 0.95rem; opacity: 0.8; margin-bottom: 20px; }
+
+/* ================= Game over ================= */
+.game-over-buttons .glyph { color: #fff; }
+.parade-control-btn { color: var(--yellow); min-height: 36px; }
+.parade-control-btn .glyph { margin: 0; }
+.parade-control-btn .chev { width: 0.5em; height: 1em; fill: currentColor; display: none; }
+.parade-control-btn[data-speed="1"] .c1,
+.parade-control-btn[data-speed="2"] .c1, .parade-control-btn[data-speed="2"] .c2,
+.parade-control-btn[data-speed="3"] .chev { display: block; }
+
+#finalBest {
+    font-size: clamp(1rem, 3vw, 1.4rem);
+    color: #fff;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+    margin: 6px 0;
+}
+
+.new-best {
+    color: var(--yellow);
+    font-weight: bold;
+    margin-left: 6px;
+    display: inline-block;
+}
+.new-best.flash { animation: bestFlash 0.9s ease-out 2; }
+@keyframes bestFlash {
+    0% { transform: scale(0.6); opacity: 0; }
+    40% { transform: scale(1.3); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+.share-feedback { display: block; }
+.share-feedback[hidden] { display: none; }
+.share-feedback.show { animation: fadeInOut 2s ease-in-out; }
+.share-link {
+    display: block;
+    margin: 10px auto 0;
+    width: min(520px, 90vw);
+    padding: 6px 8px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.8rem;
+    background: rgba(0,0,0,0.7);
+    color: #fff;
+    border: 1px solid var(--yellow);
+    border-radius: 6px;
+    -webkit-user-select: text;
+    user-select: text;
+}
+.share-link[hidden] { display: none; }
+
+#gameOverScreen { overflow: hidden; }
+#paradeCanvas { pointer-events: none; }
+
+/* Landscape phones: everything fits without scrolling */
+@media (max-height: 520px) {
+    .game-over-content { margin-top: 0; }
+    .game-over-logo { width: auto; height: min(20vh, 90px); margin-bottom: 0; }
+    .game-over-scores-wrapper { margin: 4px 0; gap: 10px; }
+    .game-over-snake-portrait { width: 48px !important; height: 48px !important; }
+    .game-over-spacer { width: 48px; }
+    .game-over-scores-center { display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; justify-content: center; }
+    #finalScore, #finalWave, #finalBest { margin: 2px 0; font-size: clamp(0.95rem, 4.2vh, 1.25rem); }
+    .frog-counts { margin: 6px auto; padding: 6px 10px; }
+    .frog-counts-header { margin-bottom: 4px; }
+    .frog-counts h3 { font-size: 1rem; }
+    .frog-count-grid { grid-template-columns: repeat(4, 1fr); max-width: 560px; gap: 6px; }
+    .frog-count-item { padding: 4px 8px; }
+    .frog-icon { height: 26px; }
+    .game-over-buttons { margin-top: 6px; flex-wrap: nowrap; gap: 10px; }
+    .game-over-buttons .game-btn { padding: 8px 16px; font-size: 1rem; }
+    #titleScreen .game-btn { padding: 10px 34px; }
+    .title-links .link-btn { min-height: 40px; padding: 6px 12px; }
+    #titleScreen .title-overlay { gap: 5px; }
+}
+
+/* Portrait phones: buttons stack, tally two by two */
+@media (max-width: 520px) and (orientation: portrait) {
+    .game-over-buttons { flex-direction: column; align-items: stretch; width: min(320px, 86vw); margin-left: auto; margin-right: auto; }
+}
+
+/* ================= Settings (the volume menu) ================= */
+.volume-menu {
+    left: 50%;
+    top: 50%;
+    bottom: auto;
+    transform: translate(-50%, -50%);
+    z-index: 1600;
+    width: min(320px, calc(100vw - 24px));
+    max-height: calc(var(--vh) - 16px);
+    overflow-y: auto;
+    border-color: var(--yellow);
+}
+.volume-menu-header { color: var(--yellow); }
+.volume-control input[type="range"] { height: 28px; background: transparent; }
+.volume-control input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.25); }
+.volume-control input[type="range"]::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -8px; background: var(--yellow); }
+.volume-control input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; background: var(--yellow); }
+.volume-control input[type="range"].pad-focus { outline-offset: 2px; }
+.toggle-btn {
+    display: block;
+    width: 100%;
+    margin: 8px 0;
+    padding: 10px;
+    min-height: 44px;
+    background: rgba(255,255,255,0.08);
+    border: 2px solid rgba(255,255,255,0.3);
+    border-radius: 8px;
+    color: #fff;
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+    font-size: 0.95rem;
+    cursor: pointer;
+}
+.toggle-btn[aria-checked="true"] .toggle-state { color: var(--yellow); }
+.small-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 10px;
+    font-size: 1rem;
+    margin-top: 8px;
+}
+.small-btn .glyph { color: var(--yellow); }
+
+/* Speaker */
+.audio-toggle {
+    left: max(10px, var(--sa-l));
+    bottom: max(10px, var(--sa-b));
+    color: var(--yellow);
+    font-size: 22px;
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.audio-toggle .glyph { margin: 0; width: 24px; height: 24px; }
+#version { right: max(10px, var(--sa-r)); bottom: max(10px, var(--sa-b)); }
+
+gh-feedback { font-family: 'Courier New', monospace; }
+
+@media (prefers-reduced-motion: reduce) {
+    .combo-star.pulse, .new-best.flash, #paradeReplayBtn.rotating { animation: none; }
 }

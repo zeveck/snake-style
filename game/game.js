@@ -1,4 +1,9 @@
-// game.js - Game logic (config is in config.js)
+// game.js - Game logic (config is in config.js; audio in audio.js; input in input.js)
+
+const PARAMS = new URLSearchParams(window.location.search);
+const TEST_MODE = PARAMS.has('test');
+const GOD_MODE = TEST_MODE && PARAMS.get('god') === '1';
+const REDUCE_MOTION = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 
 // Helper: Get snake sprite name based on state
 function getSnakeSpriteName(spritePrefix, state, inWater, onGround) {
@@ -70,6 +75,7 @@ const assets = {
     images: {},
     loaded: 0,
     total: 0,
+    hues: {},      // pre-baked poison dart frog colours: 'idle' / 'jumping' -> [12 canvases]
 
     // Define all image paths
     manifest: {
@@ -107,10 +113,7 @@ const assets = {
         'lilypad_large': 'graphics/lilypad_large.png',
 
         // Effects
-        'effect_splash': 'graphics/effect_splash.png',
         'effect_hit': 'graphics/effect_hit.png',
-        'effect_combo': 'graphics/effect_combo.png',
-        'effect_death_particles': 'graphics/effect_death_particles.png',
 
         // UI
         'ui_combo_star': 'graphics/ui_combo_star.png',
@@ -126,6 +129,7 @@ const assets = {
                 if (this.failed > 0) {
                     console.log(`${this.failed} asset(s) failed to load`);
                 }
+                this.bakeHues();
                 callback();
             }
         };
@@ -152,295 +156,73 @@ const assets = {
 
     getProgress() {
         return this.total > 0 ? this.loaded / this.total : 0;
-    }
+    },
+
+    // Poison dart frogs come in random colours. ctx.filter is slow (and missing
+    // in older Safari), so bake 12 hues once with a hue-rotation colour matrix.
+    bakeHues() {
+        for (const pose of ['idle', 'jumping']) {
+            const img = this.images[`frog_poison_dart_${pose}`];
+            this.hues[pose] = [];
+            if (!img || !img.complete || !img.naturalWidth) continue;
+            for (let h = 0; h < 12; h++) {
+                const c = document.createElement('canvas');
+                c.width = img.naturalWidth;
+                c.height = img.naturalHeight;
+                const x = c.getContext('2d');
+                x.drawImage(img, 0, 0);
+                if (h > 0) {
+                    const d = x.getImageData(0, 0, c.width, c.height);
+                    const m = hueMatrix(h * 30);
+                    const p = d.data;
+                    for (let i = 0; i < p.length; i += 4) {
+                        if (p[i + 3] === 0) continue;
+                        const r = p[i], g = p[i + 1], b = p[i + 2];
+                        p[i] = m[0] * r + m[1] * g + m[2] * b;
+                        p[i + 1] = m[3] * r + m[4] * g + m[5] * b;
+                        p[i + 2] = m[6] * r + m[7] * g + m[8] * b;
+                    }
+                    x.putImageData(d, 0, 0);
+                }
+                this.hues[pose].push(c);
+            }
+        }
+    },
 };
 
-// Audio Manager
-const audioManager = {
-    titleMusic: null,
-    bgMusic: null,
-    currentTrack: null,
-    muted: true, // Default to muted
-    toggleButton: null,
-    hasInteracted: false,
-    volumeMenu: null,
-    longPressTimer: null,
-    
-    // Volume levels (0-1)
-    volumes: {
-        overall: 0.6,
-        music: 1.0,
-        sfx: 1.0
+// The same matrix CSS hue-rotate() uses.
+function hueMatrix(deg) {
+    const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+    return [
+        0.213 + c * 0.787 - s * 0.213, 0.715 - c * 0.715 - s * 0.715, 0.072 - c * 0.072 + s * 0.928,
+        0.213 - c * 0.213 + s * 0.143, 0.715 + c * 0.285 + s * 0.140, 0.072 - c * 0.072 - s * 0.283,
+        0.213 - c * 0.213 - s * 0.787, 0.715 - c * 0.715 + s * 0.715, 0.072 + c * 0.928 + s * 0.072,
+    ];
+}
+
+// Frogs drawn at their on-screen size, cached per sprite and size, so a
+// thousand-frog swarm never rescales a big image each frame.
+const spriteCache = {
+    scale: 1,      // device pixels per logical pixel
+    map: new Map(),
+    setScale(s) {
+        if (Math.abs(s - this.scale) > 0.001) { this.scale = s; this.map.clear(); }
     },
-
-    init() {
-        this.titleMusic = document.getElementById('titleMusic');
-        this.bgMusic = document.getElementById('bgMusic');
-        this.toggleButton = document.getElementById('audioToggle');
-        this.volumeMenu = document.getElementById('volumeMenu');
-
-        // Load settings from localStorage
-        this.loadSettings();
-
-        // Set initial button state
-        this.updateButtonState();
-
-        // Initialize volume sliders
-        this.initVolumeSliders();
-
-        // Add click handler for mute toggle
-        this.toggleButton.addEventListener('click', (e) => {
-            e.preventDefault();
-            this.toggle();
-        });
-
-        // Add right-click handler
-        this.toggleButton.addEventListener('contextmenu', (e) => {
-            e.preventDefault();
-            this.showVolumeMenu();
-        });
-
-        // Add long press handler for mobile
-        this.toggleButton.addEventListener('touchstart', (e) => {
-            this.longPressTimer = setTimeout(() => {
-                this.showVolumeMenu();
-            }, 500);
-        }, { passive: true });
-
-        this.toggleButton.addEventListener('touchend', () => {
-            if (this.longPressTimer) {
-                clearTimeout(this.longPressTimer);
-                this.longPressTimer = null;
-            }
-        }, { passive: true });
-
-        this.toggleButton.addEventListener('touchmove', () => {
-            if (this.longPressTimer) {
-                clearTimeout(this.longPressTimer);
-                this.longPressTimer = null;
-            }
-        }, { passive: true });
-
-        // Close menu when clicking outside
-        document.addEventListener('click', (e) => {
-            if (this.volumeMenu.classList.contains('visible') && 
-                !this.volumeMenu.contains(e.target) && 
-                !this.toggleButton.contains(e.target)) {
-                this.hideVolumeMenu();
-            }
-        });
-
-        // Apply initial volumes
-        this.updateVolumes();
-
-        // Handle first user interaction for autoplay
-        const startAudioOnInteraction = () => {
-            this.hasInteracted = true;
-            // Try to start title music if unmuted and on title screen
-            if (!this.muted) {
-                const titleScreen = document.getElementById('titleScreen');
-                if (titleScreen && titleScreen.classList.contains('active')) {
-                    this.playTitle();
-                }
-            }
-            // Remove listener after first interaction
-            document.removeEventListener('click', startAudioOnInteraction);
-            document.removeEventListener('keydown', startAudioOnInteraction);
-            document.removeEventListener('touchstart', startAudioOnInteraction);
-        };
-        document.addEventListener('click', startAudioOnInteraction);
-        document.addEventListener('keydown', startAudioOnInteraction);
-        document.addEventListener('touchstart', startAudioOnInteraction, { passive: true });
-    },
-
-    initVolumeSliders() {
-        const overallSlider = document.getElementById('overallVolume');
-        const musicSlider = document.getElementById('musicVolume');
-        const sfxSlider = document.getElementById('sfxVolume');
-
-        const overallValue = document.getElementById('overallValue');
-        const musicValue = document.getElementById('musicValue');
-        const sfxValue = document.getElementById('sfxValue');
-
-        // Set initial values
-        overallSlider.value = this.volumes.overall * 100;
-        musicSlider.value = this.volumes.music * 100;
-        sfxSlider.value = this.volumes.sfx * 100;
-
-        overallValue.textContent = Math.round(this.volumes.overall * 100);
-        musicValue.textContent = Math.round(this.volumes.music * 100);
-        sfxValue.textContent = Math.round(this.volumes.sfx * 100);
-
-        // Add event listeners (debounce saveSettings to avoid localStorage spam during drag)
-        let saveTimeout;
-        const debouncedSave = () => {
-            clearTimeout(saveTimeout);
-            saveTimeout = setTimeout(() => this.saveSettings(), 300);
-        };
-
-        overallSlider.addEventListener('input', (e) => {
-            const val = parseInt(e.target.value);
-            overallValue.textContent = val;
-            this.volumes.overall = val / 100;
-            this.updateVolumes();
-            debouncedSave();
-        });
-
-        musicSlider.addEventListener('input', (e) => {
-            const val = parseInt(e.target.value);
-            musicValue.textContent = val;
-            this.volumes.music = val / 100;
-            this.updateVolumes();
-            debouncedSave();
-        });
-
-        sfxSlider.addEventListener('input', (e) => {
-            const val = parseInt(e.target.value);
-            sfxValue.textContent = val;
-            this.volumes.sfx = val / 100;
-            debouncedSave();
-        });
-    },
-
-    loadSettings() {
-        const savedMuted = localStorage.getItem('snakeStyleAudioMuted');
-        this.muted = savedMuted === null ? true : savedMuted === 'true';
-
-        const savedVolumes = localStorage.getItem('snakeStyleVolumes');
-        if (savedVolumes) {
-            try {
-                const parsed = JSON.parse(savedVolumes);
-                this.volumes.overall = parsed.overall ?? 0.6;
-                this.volumes.music = parsed.music ?? 1.0;
-                this.volumes.sfx = parsed.sfx ?? 1.0;
-            } catch (e) {
-                console.log('Failed to load volume settings:', e);
-            }
+    get(img, w, h, key) {
+        const pw = Math.max(1, Math.round(w * this.scale)), ph = Math.max(1, Math.round(h * this.scale));
+        const k = `${key}|${pw}x${ph}`;
+        let c = this.map.get(k);
+        if (!c) {
+            c = document.createElement('canvas');
+            c.width = pw; c.height = ph;
+            const x = c.getContext('2d');
+            x.imageSmoothingQuality = 'high';
+            x.drawImage(img, 0, 0, pw, ph);
+            this.map.set(k, c);
         }
+        return c;
     },
-
-    saveSettings() {
-        localStorage.setItem('snakeStyleAudioMuted', this.muted);
-        localStorage.setItem('snakeStyleVolumes', JSON.stringify(this.volumes));
-    },
-
-    showVolumeMenu() {
-        this.volumeMenu.classList.add('visible');
-    },
-
-    hideVolumeMenu() {
-        this.volumeMenu.classList.remove('visible');
-    },
-
-    toggle() {
-        this.muted = !this.muted;
-        this.saveSettings();
-        this.updateButtonState();
-
-        if (this.muted) {
-            // Just pause, don't reset position
-            this.pause();
-        } else {
-            // Check if we have a current track to resume
-            if (this.currentTrack) {
-                // Resume from where it was paused
-                this.resume();
-            } else {
-                // No track was playing, start appropriate music for current screen
-                const titleScreen = document.getElementById('titleScreen');
-                const gameScreen = document.getElementById('gameScreen');
-                
-                if (titleScreen && titleScreen.classList.contains('active')) {
-                    this.playTitle();
-                } else if (gameScreen && gameScreen.classList.contains('active') && game.running) {
-                    this.playBackground();
-                }
-            }
-        }
-    },
-
-    updateButtonState() {
-        if (this.muted) {
-            this.toggleButton.classList.remove('unmuted');
-        } else {
-            this.toggleButton.classList.add('unmuted');
-        }
-    },
-
-    updateVolumes() {
-        // Apply overall and music-specific volumes
-        const musicVol = this.volumes.overall * this.volumes.music;
-        
-        if (this.titleMusic) this.titleMusic.volume = musicVol * 0.6;
-        if (this.bgMusic) this.bgMusic.volume = musicVol * 0.5;
-    },
-
-    playTitle() {
-        if (this.muted) return;
-        if (!this.hasInteracted) return; // Wait for user interaction
-
-        // Only start if not already playing title music
-        if (this.currentTrack === this.titleMusic && !this.titleMusic.paused) {
-            return; // Already playing, don't restart
-        }
-
-        this.stopAll();
-        this.currentTrack = this.titleMusic;
-        if (this.titleMusic) {
-            this.titleMusic.currentTime = 0;
-            this.titleMusic.play().catch(e => console.log('Title music play failed:', e));
-        }
-    },
-
-
-    playBackground() {
-        if (this.muted) return;
-        if (!this.hasInteracted) return; // Wait for user interaction
-
-        // Only start if not already playing background music
-        if (this.currentTrack === this.bgMusic && !this.bgMusic.paused) {
-            return; // Already playing, don't restart
-        }
-
-        this.stopAll();
-        this.currentTrack = this.bgMusic;
-        if (this.bgMusic) {
-            this.bgMusic.currentTime = 0;
-            this.bgMusic.play().catch(e => console.log('Background music play failed:', e));
-        }
-    },
-
-
-    pause() {
-        // Just pause without resetting time
-        if (this.titleMusic && !this.titleMusic.paused) {
-            this.titleMusic.pause();
-        }
-        if (this.bgMusic && !this.bgMusic.paused) {
-            this.bgMusic.pause();
-        }
-    },
-
-    resume() {
-        // Resume current track from where it was paused
-        if (this.currentTrack && this.currentTrack.paused) {
-            this.currentTrack.play().catch(e => console.log('Audio resume failed:', e));
-        }
-    },
-
-    stopAll() {
-        if (this.titleMusic) {
-            this.titleMusic.pause();
-            this.titleMusic.currentTime = 0;
-        }
-        if (this.bgMusic) {
-            this.bgMusic.pause();
-            this.bgMusic.currentTime = 0;
-        }
-        this.currentTrack = null;
-    }
 };
-
 
 // Game State
 const game = {
@@ -453,9 +235,11 @@ const game = {
     enemies: [],
     lilyPads: [],
     particles: [],
-    keys: {},
+    popups: [],
+    flashes: [],
     lastTime: 0,
-    time: 0, // Current frame timestamp from requestAnimationFrame
+    time: 0, // Animation time in ms (ticks × 16.67, plus the draw blend)
+    tick: 0,
     screen: 'title',
     defeatedFrogs: [],
     titleSnakes: {
@@ -467,21 +251,26 @@ const game = {
     gameOverPortraitState: 'idle',
     gameOverPortraitTimer: 0,
     paused: false,
+    pauseReason: null,
+    countdown: 0,              // ticks left in the 3-2-1 after a touch resume
     hudElements: null,
     // Wave system
     waveTransitioning: false,  // Prevents multiple wave increments during delay
+    waveTimer: 0,              // ticks left in the breather between waves
+    pendingSpawn: null,        // what to spawn when the breather ends
     startingWave: 1,           // For ?wave=NUM param
     multiwaveTarget: null,     // For ?multiwave=NUM param
     multiwaveTriggered: false, // Has multiwave been spawned this game?
     inMultiwave: false,        // Currently fighting multiwave enemies?
-};
-
-// Input handlers
-const input = {
-    x: 0,
-    y: 0,
-    roll: false,
-    whip: false
+    dyingTicks: 0,             // ticks left before the game-over screen
+    hitPause: 0,
+    lastHitPauseAt: -1e9,
+    shake: 0,
+    lastShakeAt: -1e9,
+    lastVibrateAt: -1e9,
+    rumbles: 0,
+    attack: null,              // the attack in progress (roll or whip) for merged feedback
+    newBest: false,
 };
 
 // Entity Classes
@@ -489,12 +278,15 @@ class Entity {
     constructor(x, y, width, height) {
         this.x = x;
         this.y = y;
+        this.prevX = x;
+        this.prevY = y;
         this.width = width;
         this.height = height;
         this.vx = 0;
         this.vy = 0;
         this.onGround = false;
         this.inWater = false;
+        this.onPad = false;
     }
 
     update() {
@@ -576,6 +368,7 @@ class Entity {
 
         // Check water - but NOT if on lily pad
         this.inWater = !onLilyPad && this.y + this.height > CONFIG.WATER_LEVEL;
+        this.onPad = onLilyPad;
 
         // Apply friction
         const friction = this.inWater ? CONFIG.WATER_FRICTION : CONFIG.FRICTION;
@@ -611,6 +404,11 @@ class Snake extends Entity {
         this.droppingThrough = false;
         this.groundedFrames = 0;
         this.jumpCooldown = 0;
+        this.wasInWater = false;
+        this.wasOnPad = false;
+        this.lastSplashTick = -100;
+        this.lastLandTick = -100;
+        this.started = false;   // no splash / land sound for the drop-in at the start
     }
 
     update() {
@@ -620,6 +418,22 @@ class Snake extends Entity {
         }
 
         super.update();
+
+        // Splash and land sounds: only the snake's own changes, at most every 10 ticks.
+        if (this.started) {
+            if (this.inWater !== this.wasInWater && game.tick - this.lastSplashTick >= 10) {
+                this.lastSplashTick = game.tick;
+                AudioEngine.play('splash');
+            }
+            if (this.onPad && !this.wasOnPad && game.tick - this.lastLandTick >= 10) {
+                this.lastLandTick = game.tick;
+                AudioEngine.play('land');
+            }
+        } else if (this.onGround) {
+            this.started = true;
+        }
+        this.wasInWater = this.inWater;
+        this.wasOnPad = this.onPad;
 
         // Track how long we've been on ground to avoid jittering sprites
         if (this.onGround) {
@@ -690,6 +504,7 @@ class Snake extends Entity {
                 this.vy = -CONFIG.PLAYER_JUMP;
             }
             this.onGround = false;
+            AudioEngine.play('jump');
         }
 
         // Drop through lily pad
@@ -718,6 +533,8 @@ class Snake extends Entity {
         this.rollCooldown = 45;
         this.vx = this.facing * 15;
         this.invulnerable = 30;
+        beginAttack('roll');
+        AudioEngine.play('roll');
     }
 
     handleRollState() {
@@ -742,6 +559,8 @@ class Snake extends Entity {
         this.state = 'whipping';
         this.whipTimer = 20; // Tongue whip duration
         this.whipCooldown = 60;
+        beginAttack('whip');
+        AudioEngine.play('whip');
 
         // Damage enemies in range with tongue whip
         for (const enemy of game.enemies) {
@@ -773,20 +592,28 @@ class Snake extends Entity {
     }
 
     hitEnemy(enemy, damage, vx, vy) {
-        enemy.takeDamage(damage);
+        const scoreBefore = game.score;
+        const killed = enemy.takeDamage(damage);
         enemy.vx = vx;
         enemy.vy = vy;
+        const comboBefore = this.combo;
         this.combo++;
         this.comboTimer = CONFIG.COMBO_TIMEOUT / 16.67; // Convert ms to frames
         game.score += damage * this.combo;
         createHitEffect(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2);
+        onAttackHit(enemy, killed, game.score - scoreBefore, this.combo);
+        onComboChange(comboBefore, this.combo);
     }
 
     takeDamage(damage) {
         if (this.invulnerable > 0) return;
+        if (GOD_MODE) { this.invulnerable = 60; return; }
 
         this.health -= damage;
         this.invulnerable = 60;
+        AudioEngine.play('hurt');
+        shakeScreen(6);
+        buzz();
 
         if (this.health <= 0) {
             this.health = 0;
@@ -896,9 +723,9 @@ class Frog extends Entity {
         this.groundedFrames = 0; // Track how long we've been on ground
         this.jumpPower = config.jumpPower;
 
-        // Random hue for poison dart frogs (pre-compute filter string)
+        // Random hue for poison dart frogs: the nearest of the 12 pre-baked ones
         this.hueRotation = config.hasRandomHue ? Math.floor(Math.random() * 360) : 0;
-        this.hueFilter = config.hasRandomHue ? `hue-rotate(${this.hueRotation}deg)` : null;
+        this.hueIndex = config.hasRandomHue ? Math.round(this.hueRotation / 30) % 12 : -1;
     }
 
     update() {
@@ -955,11 +782,15 @@ class Frog extends Entity {
         this.vy = -this.jumpPower;
     }
 
+    // Returns true if this hit defeated the frog.
     takeDamage(damage) {
+        if (!this.alive) return false;
         this.health -= damage;
         if (this.health <= 0) {
             this.die();
+            return true;
         }
+        return false;
     }
 
     die() {
@@ -969,19 +800,25 @@ class Frog extends Entity {
         createDeathEffect(this.x + this.width / 2, this.y + this.height / 2);
     }
 
+    sprite(isInAir) {
+        const suffix = this.config.spriteSuffix;
+        if (this.hueIndex >= 0) {
+            const baked = assets.hues[isInAir ? 'jumping' : 'idle'];
+            if (baked && baked[this.hueIndex]) return { img: baked[this.hueIndex], key: `pd${isInAir ? 'j' : 'i'}${this.hueIndex}` };
+        }
+        const name = isInAir ? `frog_${suffix}_jumping` : `frog_${suffix}_idle`;
+        return { img: assets.get(name), key: name };
+    }
+
     draw(ctx) {
         if (!this.alive) return;
-
 
         // Determine which sprite to use
         // Require 3 frames on ground before showing idle sprite to prevent jittering
         const isInAir = this.groundedFrames < 3;
-        const suffix = this.config.spriteSuffix;
-        const spriteName = isInAir ? `frog_${suffix}_jumping` : `frog_${suffix}_idle`;
+        const { img: sprite, key } = this.sprite(isInAir);
 
-        const sprite = assets.get(spriteName);
-
-        if (sprite && sprite.complete) {
+        if (sprite && (sprite.complete !== false)) {
             // Calculate sprite size preserving aspect ratio
             // Use entity dimensions as target size, with optional boost when jumping
             let targetSize = Math.max(this.width, this.height);
@@ -997,21 +834,18 @@ class Frog extends Entity {
             // Center the sprite on the entity position
             const drawX = this.x + this.width / 2 - spriteWidth / 2;
             const drawY = this.y + this.height / 2 - spriteHeight / 2;
+            const scaled = spriteCache.get(sprite, spriteWidth, spriteHeight, key);
 
             // Flip sprite based on facing direction
-            ctx.save();
-            // Apply hue rotation for poison dart frogs (using pre-computed filter string)
-            if (this.hueFilter) {
-                ctx.filter = this.hueFilter;
-            }
             if (this.facing < 0) {
+                ctx.save();
                 ctx.translate(drawX + spriteWidth / 2, drawY + spriteHeight / 2);
                 ctx.scale(-1, 1);
-                ctx.translate(-(drawX + spriteWidth / 2), -(drawY + spriteHeight / 2));
+                ctx.drawImage(scaled, -spriteWidth / 2, -spriteHeight / 2, spriteWidth, spriteHeight);
+                ctx.restore();
+            } else {
+                ctx.drawImage(scaled, drawX, drawY, spriteWidth, spriteHeight);
             }
-
-            ctx.drawImage(sprite, drawX, drawY, spriteWidth, spriteHeight);
-            ctx.restore();
         } else {
             // Fallback to colored rectangle if sprite not loaded
             ctx.fillStyle = this.color;
@@ -1037,6 +871,8 @@ class LilyPad {
     constructor(x, y, width = 80) {
         this.x = x;
         this.y = y;
+        this.prevX = x;
+        this.prevY = y;
         this.width = width;
         this.height = 25;
         this.bob = Math.random() * Math.PI * 2;
@@ -1081,6 +917,8 @@ class Particle {
     reset(x, y, vx, vy, color, life) {
         this.x = x;
         this.y = y;
+        this.prevX = x;
+        this.prevY = y;
         this.vx = vx;
         this.vy = vy;
         this.color = color;
@@ -1098,9 +936,7 @@ class Particle {
     draw(ctx) {
         ctx.globalAlpha = this.life / this.maxLife;
         ctx.fillStyle = this.color;
-        ctx.beginPath();
-        ctx.arc(this.x, this.y, 3, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillRect(this.x - 3, this.y - 3, 6, 6);
         ctx.globalAlpha = 1;
     }
 }
@@ -1126,6 +962,8 @@ class ParadeFrog {
         // Ground level is near bottom with some randomization
         this.groundY = canvasHeight - this.height - 10 - Math.random() * 20;
         this.y = this.groundY;
+        this.prevX = this.x;
+        this.prevY = this.y;
 
         // Movement
         this.vx = 2 + Math.random() * 2; // Horizontal speed
@@ -1158,12 +996,14 @@ class ParadeFrog {
         this.groundedFrames = 0;
         this.facing = 1; // Always face right for parade
 
-        // Random hue for poison dart frogs (pre-compute filter string)
+        // Random hue for poison dart frogs: nearest pre-baked one
         this.hue = config.hasRandomHue ? Math.random() * 360 : 0;
-        this.hueFilter = config.hasRandomHue ? `hue-rotate(${this.hue}deg)` : null;
+        this.hueIndex = config.hasRandomHue ? Math.round(this.hue / 30) % 12 : -1;
     }
 
     update() {
+        this.prevX = this.x;
+        this.prevY = this.y;
         // Move horizontally
         this.x += this.vx;
 
@@ -1193,33 +1033,33 @@ class ParadeFrog {
         }
     }
 
-    draw(ctx) {
+    draw(ctx, alpha = 1) {
         // Determine sprite (idle when grounded for 3+ frames, jumping otherwise)
         const isIdle = this.groundedFrames >= 3;
         const spriteState = isIdle ? 'idle' : 'jumping';
-        const spriteName = `frog_${this.config.spriteSuffix}_${spriteState}`;
-        const sprite = assets.get(spriteName);
+        let sprite, key;
+        if (this.hueIndex >= 0 && assets.hues[spriteState] && assets.hues[spriteState][this.hueIndex]) {
+            sprite = assets.hues[spriteState][this.hueIndex];
+            key = `pd${spriteState}${this.hueIndex}`;
+        } else {
+            key = `frog_${this.config.spriteSuffix}_${spriteState}`;
+            sprite = assets.get(key);
+        }
 
-        if (sprite && sprite.complete) {
+        if (sprite && sprite.complete !== false) {
             // Use boosted size when jumping if configured
             const targetSize = (!isIdle && this.config.jumpingTargetSize)
                 ? this.config.jumpingTargetSize
                 : this.width;
             let { width: spriteWidth, height: spriteHeight } = getSpriteSize(sprite, targetSize);
 
-            const drawX = this.x + this.width / 2 - spriteWidth / 2;
-            const drawY = this.y + this.height / 2 - spriteHeight / 2;
-
-            ctx.save();
-
-            // Apply hue rotation for poison dart frogs (using pre-computed filter string)
-            if (this.hueFilter) {
-                ctx.filter = this.hueFilter;
-            }
+            const x = this.prevX + (this.x - this.prevX) * alpha;
+            const y = this.prevY + (this.y - this.prevY) * alpha;
+            const drawX = x + this.width / 2 - spriteWidth / 2;
+            const drawY = y + this.height / 2 - spriteHeight / 2;
 
             // No flipping needed - always face right
-            ctx.drawImage(sprite, drawX, drawY, spriteWidth, spriteHeight);
-            ctx.restore();
+            ctx.drawImage(paradeSprites.get(sprite, spriteWidth, spriteHeight, key), drawX, drawY, spriteWidth, spriteHeight);
         }
     }
 
@@ -1228,7 +1068,10 @@ class ParadeFrog {
     }
 }
 
-// Frog Parade System for Game Over screen
+// The parade has its own sprite cache (its canvas has a different scale).
+const paradeSprites = Object.assign(Object.create(spriteCache), { scale: 1, map: new Map() });
+
+// Frog Parade System for Game Over screen (updated by the main loop, once per tick)
 class FrogParade {
     constructor() {
         this.canvas = null;
@@ -1238,7 +1081,8 @@ class FrogParade {
         this.spawnTimer = 0;
         this.spawnInterval = 0;
         this.running = false;
-        this.animationId = null;
+        this.cssW = 0;
+        this.cssH = 0;
 
         // Wave system for dramatic opening
         this.phase = 'steady'; // 'wave', 'transition', 'steady'
@@ -1254,6 +1098,20 @@ class FrogParade {
         this.originalDefeatedFrogs = []; // Store for replay
     }
 
+    resize() {
+        if (!this.canvas) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.cssW = window.innerWidth;
+        this.cssH = layoutHeight();
+        this.canvas.width = Math.round(this.cssW * dpr);
+        this.canvas.height = Math.round(this.cssH * dpr);
+        this.canvas.style.width = this.cssW + 'px';
+        this.canvas.style.height = this.cssH + 'px';
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        this.ctx.imageSmoothingQuality = 'high';
+        paradeSprites.setScale(dpr);
+    }
+
     start(defeatedFrogs) {
         // Store original list for replay
         this.originalDefeatedFrogs = [...defeatedFrogs];
@@ -1261,11 +1119,8 @@ class FrogParade {
         // Get canvas and setup
         this.canvas = document.getElementById('paradeCanvas');
         if (!this.canvas) return;
-
-        // Set canvas size - full window height for parade
-        this.canvas.width = window.innerWidth;
-        this.canvas.height = window.innerHeight;
         this.ctx = this.canvas.getContext('2d');
+        this.resize();
 
         // Copy defeated frogs to queue (shuffle for variety)
         this.frogQueue = [...defeatedFrogs].sort(() => Math.random() - 0.5);
@@ -1315,9 +1170,6 @@ class FrogParade {
         }
 
         this.phaseTimer = 0;
-
-        // Start animation loop
-        this.animate();
     }
 
     calculateSpawnInterval() {
@@ -1330,16 +1182,12 @@ class FrogParade {
         return baseInterval;
     }
 
-    animate() {
+    // One tick; at 2x/3x speed it runs 2 or 3 updates.
+    tick() {
         if (!this.running) return;
-
-        // Update multiple times based on speed (1x, 2x, or 3x)
         for (let i = 0; i < this.speed; i++) {
             this.update();
         }
-        this.render();
-
-        this.animationId = requestAnimationFrame(() => this.animate());
     }
 
     update() {
@@ -1364,7 +1212,7 @@ class FrogParade {
 
         // Remove frogs that are off screen (in-place to avoid GC pressure)
         for (let i = this.frogs.length - 1; i >= 0; i--) {
-            if (this.frogs[i].isOffScreen(this.canvas.width)) {
+            if (this.frogs[i].isOffScreen(this.cssW)) {
                 this.frogs.splice(i, 1);
             }
         }
@@ -1414,31 +1262,27 @@ class FrogParade {
         for (let i = 0; i < spawnCount; i++) {
             if (this.frogQueue.length > 0 && this.frogs.length < this.maxFrogsOnScreen) {
                 const frogData = this.frogQueue.shift();
-                this.frogs.push(new ParadeFrog(frogData.type, this.canvas.height, this.phase));
+                this.frogs.push(new ParadeFrog(frogData.type, this.cssH, this.phase));
             }
         }
     }
 
-    render() {
+    render(alpha = 1) {
         if (!this.ctx) return;
 
         // Clear canvas with transparency
-        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        this.ctx.clearRect(0, 0, this.cssW, this.cssH);
 
         // Draw all frogs
-        this.frogs.forEach(frog => frog.draw(this.ctx));
+        for (let i = 0; i < this.frogs.length; i++) this.frogs[i].draw(this.ctx, alpha);
     }
 
     stop() {
         this.running = false;
-        if (this.animationId) {
-            cancelAnimationFrame(this.animationId);
-            this.animationId = null;
-        }
         this.frogs = [];
         this.frogQueue = [];
         if (this.ctx) {
-            this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+            this.ctx.clearRect(0, 0, this.cssW, this.cssH);
         }
     }
 
@@ -1522,56 +1366,172 @@ function createPlayerDeathEffect(x, y) {
     }
 }
 
-// Mobile detection
-function detectMobile() {
-    const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
-    const isSmallScreen = window.innerWidth < 768;
-    game.isMobile = isTouchDevice && isSmallScreen;
+// ---------- Juice: one piece of feedback per attack, not per frog ----------
+const CROAK_RATE = { small: 1.0, medium: 0.88, poison_dart: 1.18, large: 0.7 };
 
-    // Update control visibility classes on body
-    if (game.isMobile) {
-        document.body.classList.add('is-mobile');
+function beginAttack(kind) {
+    game.attack = { kind, hits: 0, kills: 0, score: 0, popup: null, flashed: false, paused: false };
+}
+
+function onAttackHit(enemy, killed, points, combo) {
+    const a = game.attack || (beginAttack('hit'), game.attack);
+    a.hits++;
+    a.score += points;
+    const x = enemy.x + enemy.width / 2, y = enemy.y;
+    if (killed) {
+        a.kills++;
+        AudioEngine.play('croak', { rate: CROAK_RATE[enemy.type] || 1 });
+        if (!a.flashed) {
+            a.flashed = true;
+            game.flashes.push({ x, y: enemy.y + enemy.height / 2, life: 6 });
+        }
+        // One hit pause per attack that defeats a frog; none within 250 ms of the last.
+        if (!a.paused && game.tick - game.lastHitPauseAt >= 15) {
+            a.paused = true;
+            game.hitPause = 3;
+            game.lastHitPauseAt = game.tick;
+        }
+        if (enemy.type === 'large') { shakeScreen(8); buzz(true); }
     } else {
-        document.body.classList.remove('is-mobile');
+        AudioEngine.play('hit');
+    }
+    // One merged pop-up per attack, at most three on screen.
+    if (!a.popup || !game.popups.includes(a.popup)) {
+        if (game.popups.length >= 3) game.popups.shift();
+        a.popup = { x, y, life: 45, text: '' };
+        game.popups.push(a.popup);
+    }
+    a.popup.x = x;
+    a.popup.y = y;
+    a.popup.life = 45;
+    a.popup.text = `+${a.score}` + (combo > 1 ? ` ×${combo}` : '');
+}
+
+function onComboChange(before, after) {
+    const milestone = (n) => n === 5 || n === 10 || n === 20 || (n > 20 && n % 10 === 0);
+    if (after > before && milestone(after)) {
+        AudioEngine.play('combo');
+        const star = document.getElementById('comboStar');
+        if (star) {
+            star.classList.remove('pulse');
+            void star.offsetWidth;
+            star.classList.add('pulse');
+        }
+    }
+}
+
+function shakeScreen(amount) {
+    if (REDUCE_MOTION.matches) return;
+    if (game.tick - game.lastShakeAt < 90) return;   // at most once per 1.5 s
+    game.lastShakeAt = game.tick;
+    game.shake = amount;
+}
+
+// Phone vibration and controller rumble (hurt, boss defeat), at most every 1.5 s.
+function buzz(strong) {
+    if (!Save.data.vibration) return;
+    if (game.tick - game.lastVibrateAt < 90) return;
+    game.lastVibrateAt = game.tick;
+    if (Input.last === 'gamepad') {
+        if (Pad.rumble(strong ? 0.8 : 0.6, 0.3, 120)) game.rumbles++;
+    } else if (Input.touchMode && navigator.vibrate) {
+        try { navigator.vibrate(strong ? 60 : 40); } catch { }
     }
 }
 
 // Parse URL query parameters for wave configuration
 function parseGameParams() {
-    const params = new URLSearchParams(window.location.search);
-
-    const wave = parseInt(params.get('wave'));
+    const wave = parseInt(PARAMS.get('wave'));
     if (!isNaN(wave) && wave >= 1) {
         game.startingWave = wave;
     }
 
-    const multiwave = parseInt(params.get('multiwave'));
+    const multiwave = parseInt(PARAMS.get('multiwave'));
     if (!isNaN(multiwave) && multiwave >= 2) {
         game.multiwaveTarget = multiwave;
     }
+
+    // Test only: pretend safe-area insets (Playwright always reports 0).
+    const ins = PARAMS.get('insets');
+    if (ins) {
+        const [l, t, r, b] = ins.split(',').map(n => parseFloat(n) || 0);
+        const st = document.documentElement.style;
+        st.setProperty('--sa-l', l + 'px');
+        st.setProperty('--sa-t', t + 'px');
+        st.setProperty('--sa-r', r + 'px');
+        st.setProperty('--sa-b', b + 'px');
+    }
 }
+
+function readInsets() {
+    const cs = getComputedStyle(document.getElementById('insetProbe'));
+    return {
+        l: parseFloat(cs.paddingLeft) || 0,
+        t: parseFloat(cs.paddingTop) || 0,
+        r: parseFloat(cs.paddingRight) || 0,
+        b: parseFloat(cs.paddingBottom) || 0,
+    };
+}
+
+// ---------- Hooks the input layer calls ----------
+const Game = {
+    togglePause(source) {
+        if (game.screen !== 'game' || !game.running || game.dyingTicks > 0) return;
+        if (game.paused) resumeGame(source);
+        else if (game.countdown > 0) { game.countdown = 0; pauseGame('user'); }
+        else pauseGame('user');
+    },
+    toggleMute(source) { audioManager.toggle(source); },
+    onPadDisconnected() {
+        if (Input.last === 'gamepad' && game.screen === 'game' && game.running) {
+            pauseGame('disconnect');
+            document.getElementById('padLostLine').hidden = false;
+        }
+    },
+    uiSound() { },
+    focusLayer() {
+        if (window.gameReport?.isOpen()) return null;
+        if (document.getElementById('volumeMenu').classList.contains('visible')) return 'settings';
+        const ins = document.getElementById('instructions');
+        if (game.screen === 'title' && ins.classList.contains('expanded') && ins.classList.contains('modal')) return 'howto';
+        if (!document.getElementById('turnOverlay').hidden) return 'turn';
+        if (game.screen === 'game') return (game.paused && game.countdown === 0) ? 'pause' : null;
+        if (game.screen === 'title') return 'title';
+        if (game.screen === 'gameover') return 'gameover';
+        return null;
+    },
+};
 
 // Game functions
 function initGame() {
     // Parse URL params for wave configuration (do this first)
     parseGameParams();
+    Save.load();
+    Music.init();
+    Pad.init();
+    Touch.init();
 
     game.canvas = document.getElementById('gameCanvas');
     game.titleCanvas = document.getElementById('titleCanvas');
     game.titleCtx = game.titleCanvas.getContext('2d');
-
-    // Set title canvas size
-    game.titleCanvas.width = CONFIG.CANVAS_WIDTH;
-    game.titleCanvas.height = CONFIG.CANVAS_HEIGHT;
     game.ctx = game.canvas.getContext('2d');
 
-    // Set canvas size (debounced to avoid rapid-fire during drag resize)
-    resizeCanvas();
+    // Touch-first devices get touch controls, whatever their width.
+    const coarse = window.matchMedia('(pointer: coarse)');
+    Input.setTouchMode(coarse.matches);
+    document.body.classList.add('input-keyboard');
+    document.body.dataset.padfam = Pad.family;
+
+    // Layout follows the window and the phone's rotation.
+    layout();
     let resizeTimeout;
-    window.addEventListener('resize', () => {
+    const relayout = () => {
         clearTimeout(resizeTimeout);
-        resizeTimeout = setTimeout(resizeCanvas, 150);
-    });
+        resizeTimeout = setTimeout(layout, 60);
+    };
+    window.addEventListener('resize', relayout);
+    window.addEventListener('orientationchange', relayout);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', relayout);
 
     // Cache HUD DOM elements (avoid repeated lookups)
     game.hudElements = {
@@ -1582,6 +1542,7 @@ function initGame() {
         waveNumber: document.getElementById('waveNumber'),
         enemyCount: document.getElementById('enemyCount'),
         pauseOverlay: document.getElementById('pauseOverlay'),
+        last: {},
     };
 
     // Show loading message
@@ -1589,6 +1550,14 @@ function initGame() {
     const originalText = startBtn.textContent;
     startBtn.textContent = 'Loading...';
     startBtn.disabled = true;
+
+    setupControls();
+    audioManager.init();
+    setupMenus();
+    setupReport();
+    PadGlyph.refresh();
+    Input.listeners.add(() => { PadGlyph.refresh(); updateHints(); });
+    updateHints();
 
     // Load all assets first
     assets.load(() => {
@@ -1608,71 +1577,6 @@ function initGame() {
             gameOverBg.src = bg.src;
         }
 
-        // Set up Game Over button listeners (before shared URL check so they work on shared results)
-        document.getElementById('restartBtn').addEventListener('click', restartGame);
-        document.getElementById('titleBtn').addEventListener('click', returnToTitle);
-        document.getElementById('shareBtn').addEventListener('click', () => {
-            // Calculate frog counts from game.defeatedFrogs
-            const frogCounts = { small: 0, medium: 0, poison_dart: 0, large: 0 };
-            game.defeatedFrogs.forEach(frog => {
-                if (frogCounts.hasOwnProperty(frog.type)) {
-                    frogCounts[frog.type]++;
-                }
-            });
-
-            // Get snake ID from player or selectedSnakeId
-            const snakeId = game.player ? game.player.variant.id : (game.selectedSnakeId || 'green');
-
-            // Generate URL (waves completed is relative to starting wave)
-            const wavesCompleted = game.wave - game.startingWave;
-            const url = `${window.location.origin}${window.location.pathname}#score=${game.score}&waves=${wavesCompleted}&small=${frogCounts.small}&medium=${frogCounts.medium}&poison=${frogCounts.poison_dart}&boss=${frogCounts.large}&snake=${snakeId}`;
-
-            // Copy to clipboard
-            navigator.clipboard.writeText(url).then(() => {
-                // Show feedback
-                const feedback = document.getElementById('shareFeedback');
-                feedback.style.display = 'block';
-                setTimeout(() => {
-                    feedback.style.display = 'none';
-                }, 2000);
-            }).catch(err => {
-                console.error('Failed to copy URL:', err);
-            });
-        });
-
-        // Parade control buttons
-        document.getElementById('paradeReplayBtn').addEventListener('click', () => {
-            if (frogParade) {
-                const replayBtn = document.getElementById('paradeReplayBtn');
-                replayBtn.classList.add('rotating');
-                setTimeout(() => replayBtn.classList.remove('rotating'), 500);
-                frogParade.replay();
-            }
-        });
-
-        document.getElementById('paradeSpeedBtn').addEventListener('click', () => {
-            if (frogParade) {
-                frogParade.cycleSpeed();
-                // Update button text with arrow symbols
-                const speedBtn = document.getElementById('paradeSpeedBtn');
-                const speedSymbols = ['❯', '❯❯', '❯❯❯'];
-                speedBtn.textContent = speedSymbols[frogParade.speed - 1];
-            }
-        });
-
-        // Pause button and overlay
-        document.getElementById('pauseBtn').addEventListener('click', togglePause);
-        document.getElementById('pauseOverlay').addEventListener('click', () => {
-            // Only allow click/tap to unpause on mobile devices
-            // On desktop, must use P key to maintain input mode consistency
-            if (game.isMobile) {
-                togglePause();
-            }
-        });
-
-        // Setup controls (needed for Enter key on share screen)
-        setupControls();
-
         // Check for shared Game Over URL
         const urlData = parseGameOverURL();
         if (urlData) {
@@ -1680,173 +1584,119 @@ function initGame() {
             populateFromURL(urlData);
             game.isSharedResult = true;
             gameOver(true);
-            return; // Stop initialization here
+        } else {
+            // Create initial lily pads
+            createLilyPads();
+            game.selectedSnakeId = null;
+            showBest();
+            setScreen('title');
         }
-
-        // Initialize audio manager
-        audioManager.init();
-
-        // Create initial lily pads
-        createLilyPads();
-
-        // Detect mobile device
-        detectMobile();
-
-        // UI event listeners
-        startBtn.addEventListener('click', () => {
-            // Default to Jade if no selection made
-            if (!game.selectedSnakeId) {
-                game.selectedSnakeId = 'green';
-            }
-            startGame();
-        });
-
-        // How to Play toggle functionality
-        const closeInstructionsBtn = document.getElementById('closeInstructions');
-        const instructions = document.getElementById('instructions');
-        const instructionsHeader = document.querySelector('.instructions-header');
-
-        // Click on instructions panel to toggle expand/collapse
-        if (instructions) {
-            instructions.addEventListener('click', (e) => {
-                // If clicking the header or panel when collapsed, expand
-                if (!instructions.classList.contains('expanded')) {
-                    instructions.classList.add('expanded');
-                    e.stopPropagation();
-                } else {
-                    // If expanded, clicking anywhere (including close button) collapses
-                    instructions.classList.remove('expanded');
-                    e.stopPropagation();
-                }
-            });
-        }
-
-        // Close button explicitly removes expanded class
-        if (closeInstructionsBtn) {
-            closeInstructionsBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                instructions.classList.remove('expanded');
-            });
-        }
-
-        // Add title screen click handler for snake jump animation and snake selection
-        const titleScreen = document.getElementById('titleScreen');
-        const handleTitleClick = (e) => {
-            // Don't trigger if clicking the start button, instructions, or title overlay buttons
-            if (e.target.id === 'startBtn' ||
-                e.target.id === 'closeInstructions' ||
-                e.target.closest('#instructions') ||
-                e.target.closest('.title-overlay button')) {
-                return;
-            }
-
-            // Get click/touch position relative to canvas
-            const rect = game.titleCanvas.getBoundingClientRect();
-            const scaleX = CONFIG.CANVAS_WIDTH / rect.width;
-            const scaleY = CONFIG.CANVAS_HEIGHT / rect.height;
-            const clientX = e.clientX || (e.touches && e.touches[0].clientX);
-            const clientY = e.clientY || (e.touches && e.touches[0].clientY);
-            const canvasX = (clientX - rect.left) * scaleX;
-            const canvasY = (clientY - rect.top) * scaleY;
-
-            // Check if clicked on left snake (P1)
-            const leftSnakeX = 270;
-            const leftSnakeY = 195;
-            const snakeSize = 66; // Match green snake size
-            const leftHitbox = {
-                x: leftSnakeX - snakeSize / 2,
-                y: leftSnakeY - snakeSize / 2,
-                width: snakeSize,
-                height: snakeSize
-            };
-
-            // Check if clicked on right snake (P2)
-            const rightSnakeX = CONFIG.CANVAS_WIDTH - 270;
-            const rightSnakeY = 195;
-            const rightHitbox = {
-                x: rightSnakeX - snakeSize / 2,
-                y: rightSnakeY - snakeSize / 2,
-                width: snakeSize,
-                height: snakeSize
-            };
-
-            // Check if clicked on left snake
-            if (canvasX >= leftHitbox.x && canvasX <= leftHitbox.x + leftHitbox.width &&
-                canvasY >= leftHitbox.y && canvasY <= leftHitbox.y + leftHitbox.height) {
-                selectSnake('green');
-                return;
-            }
-
-            // Check if clicked on right snake
-            if (canvasX >= rightHitbox.x && canvasX <= rightHitbox.x + rightHitbox.width &&
-                canvasY >= rightHitbox.y && canvasY <= rightHitbox.y + rightHitbox.height) {
-                selectSnake('orange');
-                return;
-            }
-
-            // Click anywhere else on canvas makes snakes jump
-            makeTitleSnakesJump();
-        };
-        titleScreen.addEventListener('click', handleTitleClick);
-        titleScreen.addEventListener('touchstart', handleTitleClick, { passive: true });
-
-        // Add hover cursor for snakes
-        const handleTitleHover = (e) => {
-            const rect = game.titleCanvas.getBoundingClientRect();
-            const scaleX = CONFIG.CANVAS_WIDTH / rect.width;
-            const scaleY = CONFIG.CANVAS_HEIGHT / rect.height;
-            const mouseX = (e.clientX - rect.left) * scaleX;
-            const mouseY = (e.clientY - rect.top) * scaleY;
-
-            const snakeSize = 66; // Match green snake size
-            const leftSnakeHitbox = {
-                x: 270 - snakeSize / 2,
-                y: 195 - snakeSize / 2,
-                width: snakeSize,
-                height: snakeSize
-            };
-            const rightSnakeHitbox = {
-                x: (CONFIG.CANVAS_WIDTH - 270) - snakeSize / 2,
-                y: 195 - snakeSize / 2,
-                width: snakeSize,
-                height: snakeSize
-            };
-
-            // Check if hovering over either snake
-            const overLeftSnake = mouseX >= leftSnakeHitbox.x && mouseX <= leftSnakeHitbox.x + leftSnakeHitbox.width &&
-                                  mouseY >= leftSnakeHitbox.y && mouseY <= leftSnakeHitbox.y + leftSnakeHitbox.height;
-            const overRightSnake = mouseX >= rightSnakeHitbox.x && mouseX <= rightSnakeHitbox.x + rightSnakeHitbox.width &&
-                                   mouseY >= rightSnakeHitbox.y && mouseY <= rightSnakeHitbox.y + rightSnakeHitbox.height;
-
-            game.titleCanvas.style.cursor = (overLeftSnake || overRightSnake) ? 'pointer' : 'default';
-        };
-        titleScreen.addEventListener('mousemove', handleTitleHover);
-
-        // Draw title screen with graphics
-        drawTitleScreen();
+        document.body.classList.add('ready');
+        startLoop();
     });
+}
+
+// ---------- Layout ----------
+const view = { scale: 1, cssW: 1200, cssH: 600, left: 0, top: 0, dpr: 1, btn: 68, portrait: false };
+
+function layout() {
+    const W = window.innerWidth;
+    const H = layoutHeight();
+    document.documentElement.style.setProperty('--vh', H + 'px');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    view.dpr = dpr;
+    view.portrait = H > W;
+    document.body.classList.toggle('portrait', view.portrait);
+
+    let scale;
+    if (Input.touchMode) {
+        const btn = H >= 400 ? 68 : 60;
+        view.btn = btn;
+        document.documentElement.style.setProperty('--btn', btn + 'px');
+        // Logical y = 500 (always empty water below it) sits 8 px above the buttons.
+        scale = Math.min(W / 1200, H / 600, (H - 5 - btn - 8) / 500);
+        view.cssW = 1200 * scale;
+        view.cssH = 600 * scale;
+        view.left = (W - view.cssW) / 2;
+        view.top = 0;
+    } else {
+        scale = Math.max(0.1, Math.min((W - 40) / 1200, (H - 100) / 600));
+        view.cssW = 1200 * scale;
+        view.cssH = 600 * scale;
+        view.left = (W - view.cssW) / 2;
+        view.top = (H - view.cssH) / 2;
+    }
+    view.scale = scale;
+    const c = game.canvas;
+    c.width = Math.round(view.cssW * dpr);
+    c.height = Math.round(view.cssH * dpr);
+    c.style.width = view.cssW + 'px';
+    c.style.height = view.cssH + 'px';
+    c.style.left = view.left + 'px';
+    c.style.top = view.top + 'px';
+    document.documentElement.style.setProperty('--arena-w', view.cssW + 'px');
+    document.documentElement.style.setProperty('--arena-h', view.cssH + 'px');
+    document.documentElement.style.setProperty('--arena-left', view.left + 'px');
+    game.ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+    game.ctx.imageSmoothingQuality = 'high';
+    spriteCache.setScale(scale * dpr);
+
+    layoutTitle(W, H, dpr);
+    if (frogParade && frogParade.canvas) frogParade.resize();
+    checkOrientation();
+    if (game.screen === 'game' && game.player) render(1);
+}
+
+// Title: background "cover"; logo and snakes in a uniformly scaled frame.
+const titleView = { scale: 1, ox: 0, oy: 0, frameW: 1200 };
+
+function layoutTitle(W, H, dpr) {
+    const c = game.titleCanvas;
+    c.width = Math.round(W * dpr);
+    c.height = Math.round(H * dpr);
+    c.style.width = W + 'px';
+    c.style.height = H + 'px';
+    // In portrait the frame is the middle 760 px (the snakes stay beside the logo).
+    const frameW = view.portrait ? 760 : 1200;
+    const s = Math.min(W / frameW, (H * 0.62) / 330);
+    titleView.scale = s;
+    titleView.frameW = frameW;
+    titleView.ox = (W - 1200 * s) / 2;
+    titleView.oy = view.portrait ? Math.max(8, H * 0.04) : 0;
+    const logoBottom = titleView.oy + (-10 + 461 * (922 / 1383)) * s;
+    document.documentElement.style.setProperty('--logo-bottom', Math.round(logoBottom) + 'px');
+    game.titleCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    game.titleCtx.imageSmoothingQuality = 'high';
+}
+
+function titleToFrame(clientX, clientY) {
+    return {
+        x: (clientX - titleView.ox) / titleView.scale,
+        y: (clientY - titleView.oy) / titleView.scale,
+    };
 }
 
 function drawTitleScreen() {
     const ctx = game.titleCtx;
+    const W = window.innerWidth, H = layoutHeight();
 
-    // Play title screen music
-    audioManager.playTitle();
-
-    // Draw background
+    // Draw background ("cover")
     const bg = assets.get('title_background');
-    if (bg && bg.complete) {
-        ctx.drawImage(bg, 0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
+    if (bg && bg.complete && bg.naturalWidth) {
+        const s = Math.max(W / bg.naturalWidth, H / bg.naturalHeight);
+        const bw = bg.naturalWidth * s, bh = bg.naturalHeight * s;
+        ctx.drawImage(bg, (W - bw) / 2, (H - bh) / 2, bw, bh);
     } else {
-        const gradient = ctx.createLinearGradient(0, 0, 0, CONFIG.CANVAS_HEIGHT);
+        const gradient = ctx.createLinearGradient(0, 0, 0, H);
         gradient.addColorStop(0, '#2C5F2D');
         gradient.addColorStop(1, '#1C3F1D');
         ctx.fillStyle = gradient;
-        ctx.fillRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
+        ctx.fillRect(0, 0, W, H);
     }
 
-    // Update title snake animations
-    updateTitleSnakes();
+    ctx.save();
+    ctx.translate(titleView.ox, titleView.oy);
+    ctx.scale(titleView.scale, titleView.scale);
 
     // Draw left snake (Jade)
     const leftSprite = game.titleSnakes.left.jumping ?
@@ -1862,28 +1712,15 @@ function drawTitleScreen() {
 
         // Selection indicator for Jade
         if (game.titleSnakes.left.selected) {
-            ctx.save();
-            ctx.strokeStyle = '#4CAF50';
-            ctx.shadowColor = '#4CAF50';
-            ctx.shadowBlur = 15;
-            ctx.lineWidth = 4;
-            ctx.strokeRect(snakeX - width/2 - 5, snakeY - height/2 - 5, width + 10, height + 10);
-            ctx.shadowBlur = 0;
-
-            ctx.fillStyle = '#FFD700';
-            ctx.font = 'bold 16px "Courier New"';
-            ctx.textAlign = 'center';
-            ctx.fillText('▼ JADE ▼', snakeX, snakeY - height/2 - 15);
-            ctx.restore();
+            drawSelection(ctx, snakeX, snakeY, width, height, '#4CAF50', 'JADE');
         }
     }
 
-    // Draw logo in center
+    // Draw logo in center (461 wide, whatever the file's size)
     const logo = assets.get('logo_title');
-    if (logo && logo.complete) {
-        const logoScale = 0.3;
-        const logoWidth = logo.width * logoScale;
-        const logoHeight = logo.height * logoScale;
+    if (logo && logo.complete && logo.naturalWidth) {
+        const logoWidth = 461;
+        const logoHeight = logoWidth * logo.naturalHeight / logo.naturalWidth;
         const logoX = (CONFIG.CANVAS_WIDTH - logoWidth) / 2;
         const logoY = -10;
         ctx.drawImage(logo, logoX, logoY, logoWidth, logoHeight);
@@ -1909,81 +1746,62 @@ function drawTitleScreen() {
 
         // Selection indicator for Blaze
         if (game.titleSnakes.right.selected) {
-            ctx.save();
-            ctx.strokeStyle = '#FF9800';
-            ctx.shadowColor = '#FF9800';
-            ctx.shadowBlur = 15;
-            ctx.lineWidth = 4;
-            ctx.strokeRect(snakeX - width/2 - 5, snakeY - height/2 - 5, width + 10, height + 10);
-            ctx.shadowBlur = 0;
-
-            ctx.fillStyle = '#FFD700';
-            ctx.font = 'bold 16px "Courier New"';
-            ctx.textAlign = 'center';
-            ctx.fillText('▼ BLAZE ▼', snakeX, snakeY - height/2 - 15);
-            ctx.restore();
+            drawSelection(ctx, snakeX, snakeY, width, height, '#FF9800', 'BLAZE');
         }
     }
+    ctx.restore();
+}
+
+function drawSelection(ctx, x, y, width, height, color, name) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 15;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(x - width/2 - 5, y - height/2 - 5, width + 10, height + 10);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#FFD700';
+    ctx.font = 'bold 16px "Courier New", monospace';
+    ctx.textAlign = 'center';
+    // Little pixel arrows either side of the name (no ▼ glyph needed)
+    const ty = y - height/2 - 15;
+    ctx.fillText(name, x, ty);
+    const tw = ctx.measureText(name).width / 2 + 10;
+    for (const dx of [-tw, tw]) {
+        ctx.beginPath();
+        ctx.moveTo(x + dx - 5, ty - 10);
+        ctx.lineTo(x + dx + 5, ty - 10);
+        ctx.lineTo(x + dx, ty - 3);
+        ctx.closePath();
+        ctx.fill();
+    }
+    ctx.restore();
 }
 
 function updateTitleSnakes() {
     const gravity = 0.6;
     const groundY = 0;
 
-    // Update left snake
-    if (game.titleSnakes.left.jumping) {
-        game.titleSnakes.left.vy += gravity;
-        game.titleSnakes.left.y += game.titleSnakes.left.vy;
-        
-        if (game.titleSnakes.left.y >= groundY) {
-            game.titleSnakes.left.y = groundY;
-            game.titleSnakes.left.vy = 0;
-            game.titleSnakes.left.jumping = false;
+    for (const s of [game.titleSnakes.left, game.titleSnakes.right]) {
+        if (s.jumping) {
+            s.vy += gravity;
+            s.y += s.vy;
+            if (s.y >= groundY) {
+                s.y = groundY;
+                s.vy = 0;
+                s.jumping = false;
+            }
         }
-    }
-
-    // Update right snake
-    if (game.titleSnakes.right.jumping) {
-        game.titleSnakes.right.vy += gravity;
-        game.titleSnakes.right.y += game.titleSnakes.right.vy;
-        
-        if (game.titleSnakes.right.y >= groundY) {
-            game.titleSnakes.right.y = groundY;
-            game.titleSnakes.right.vy = 0;
-            game.titleSnakes.right.jumping = false;
-        }
-    }
-
-    // Redraw title screen if snakes are animating
-    if (game.titleSnakes.left.jumping || game.titleSnakes.right.jumping) {
-        requestAnimationFrame(drawTitleScreen);
     }
 }
 
 function makeTitleSnakesJump() {
     game.titleSnakes.left.jumping = true;
     game.titleSnakes.left.vy = -12;
-    
+
     game.titleSnakes.right.jumping = true;
     game.titleSnakes.right.vy = -12;
-    
-    requestAnimationFrame(drawTitleScreen);
-}
-
-function resizeCanvas() {
-    const container = document.getElementById('gameScreen');
-    const containerWidth = container.clientWidth;
-    const containerHeight = container.clientHeight - 100; // Account for HUD
-
-    const scale = Math.min(
-        containerWidth / CONFIG.CANVAS_WIDTH,
-        containerHeight / CONFIG.CANVAS_HEIGHT
-    );
-
-    game.canvas.width = CONFIG.CANVAS_WIDTH;
-    game.canvas.height = CONFIG.CANVAS_HEIGHT;
-    game.canvas.style.width = (CONFIG.CANVAS_WIDTH * scale) + 'px';
-    game.canvas.style.height = (CONFIG.CANVAS_HEIGHT * scale) + 'px';
+    AudioEngine.play('jump');
 }
 
 function createLilyPads() {
@@ -2033,26 +1851,79 @@ function findTargetLilyPad(entity) {
     return null;
 }
 
+// ---------- Controls ----------
+let lastPointerDownAt = 0;
+
 function setupControls() {
+    // Any real gesture may unlock sound (controller presses can't).
+    const unlock = () => AudioEngine.unlock();
+    window.addEventListener('pointerdown', (e) => {
+        lastPointerDownAt = performance.now();
+        if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+            Input.setTouchMode(true);
+            Input.setLast('touch');
+            layoutSoon();
+        } else if (e.pointerType === 'mouse') {
+            Input.setLast('keyboard');
+        }
+    }, true);
+    window.addEventListener('pointerup', unlock, true);
+    window.addEventListener('touchend', unlock, true);
+    window.addEventListener('keydown', unlock, true);
+    window.addEventListener('mousedown', unlock, true);
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            pauseGame('hidden');
+            Input.releaseAll();
+        } else if (AudioEngine.ctx && AudioEngine.ctx.state !== 'running' && AudioEngine.unlocked) {
+            AudioEngine.ctx.resume().catch(() => { });
+        }
+    });
+    window.addEventListener('blur', () => {
+        pauseGame('blur');
+        Input.releaseAll();
+    });
+    // A real mouse means a keyboard-and-mouse device: show keyboard hints again.
+    window.addEventListener('mousemove', (e) => {
+        if (e.movementX === 0 && e.movementY === 0) return;
+        if (!window.matchMedia('(pointer: coarse)').matches && Input.touchMode && !Touch.stick) {
+            Input.setTouchMode(false);
+            layoutSoon();
+        }
+    });
+
     // Keyboard
     window.addEventListener('keydown', (e) => {
-        game.keys[e.key.toLowerCase()] = true;
+        if (window.gameReport?.isOpen()) return;
+        Input.setLast('keyboard');
+        document.getElementById('padLostLine').hidden = true;
+
+        const action = keyAction(e);
+        if (action && game.screen === 'game') {
+            e.preventDefault();
+            if (!Input.kb.held[action] && PRESS_OF[action] && !e.repeat) Input.kb.pressed[PRESS_OF[action]] = true;
+            Input.kb.held[action] = true;
+        }
+        if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault();
+
+        // Escape closes an open menu first
+        if (e.key === 'Escape') {
+            if (closeTopMenu()) return;
+        }
 
         // Start game with Enter on title screen or game over screen
-        if (e.key === 'Enter' && !game.running) {
-            const restartBtn = document.getElementById('restartBtn');
-            const startBtn = document.getElementById('startBtn');
-
-            // Check which button is visible and click it
-            if (restartBtn && restartBtn.offsetParent !== null) {
-                restartBtn.click();
-            } else if (startBtn && !startBtn.disabled) {
-                startBtn.click();
+        if (e.key === 'Enter' && !e.repeat) {
+            if (game.screen === 'title' && !game.running && Game.focusLayer() === 'title') {
+                const startBtn = document.getElementById('startBtn');
+                if (!startBtn.disabled) startBtn.click();
+            } else if (game.screen === 'gameover') {
+                const restartBtn = document.getElementById('restartBtn');
+                if (restartBtn && restartBtn.offsetParent !== null && gameOverReady()) restartBtn.click();
             }
         }
 
         // Arrow keys to select snake on title screen
-        if (game.screen === 'title' && !game.running) {
+        if (game.screen === 'title' && !game.running && Game.focusLayer() === 'title') {
             if (e.key === 'ArrowLeft') {
                 selectSnake('green');
             } else if (e.key === 'ArrowRight') {
@@ -2063,12 +1934,12 @@ function setupControls() {
         // Interactive portrait on game over screen (ignore key repeats to prevent jitter)
         // Don't allow interrupting an animation that's already playing
         if (game.screen === 'gameover' && !game.running && !e.repeat && game.gameOverPortraitTimer === 0) {
-            if (e.key === '0' || e.code === 'Digit0' || e.code === 'Numpad0') {
+            if (action === 'roll') {
                 // Roll animation (longer to show full roll)
                 game.gameOverPortraitState = 'rolling';
                 game.gameOverPortraitTimer = 600; // Long enough to see a complete roll
                 updateGameOverPortrait();
-            } else if (e.key === '1' || e.code === 'Digit1') {
+            } else if (action === 'whip') {
                 // Whip animation (temporary)
                 game.gameOverPortraitState = 'whipping';
                 game.gameOverPortraitTimer = 500; // Reset after 500ms
@@ -2086,111 +1957,55 @@ function setupControls() {
             }
         }
 
-        // Pause game with P key
-        if ((e.key === 'p' || e.key === 'P') && game.running && game.screen === 'game') {
-            togglePause();
+        // Pause with P or Escape (P again resumes, as before)
+        if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && !e.repeat && game.running && game.screen === 'game') {
+            Game.togglePause('key');
         }
 
-        // Playtesting shortcut: Delete key to instantly die
-        if (e.key === 'Delete' && game.running && game.player && !game.player.dead) {
+        // M toggles mute
+        if ((e.key === 'm' || e.key === 'M') && !e.repeat) {
+            audioManager.toggle('key');
+        }
+
+        // Playtesting shortcut: Delete key to instantly die (only with ?test)
+        if (TEST_MODE && e.key === 'Delete' && game.running && game.player && !game.player.dead) {
             game.player.health = 0;
             game.player.die();
         }
-
-        // Action buttons (0 = roll, 1 = whip)
-        if (e.key === '0' || e.code === 'Digit0' || e.code === 'Numpad0') input.roll = true;
-        if (e.key === '1' || e.code === 'Digit1') input.whip = true;
     });
 
     window.addEventListener('keyup', (e) => {
-        game.keys[e.key.toLowerCase()] = false;
-
-        if (e.key === '0' || e.code === 'Digit0' || e.code === 'Numpad0') input.roll = false;
-        if (e.key === '1' || e.code === 'Digit1') input.whip = false;
+        const action = keyAction(e);
+        if (action) Input.kb.held[action] = false;
     });
 
-    // Mobile touch controls - only register on mobile/touch devices
-    const isMobile = window.matchMedia('(max-width: 768px)').matches ||
-                     window.matchMedia('(pointer: coarse)').matches;
-    if (isMobile) {
-        setupMobileControls();
-    }
-}
-
-function setupMobileControls() {
-    const joystick = document.querySelector('#joystick1 .joystick-base');
-    const stick = joystick.querySelector('.joystick-stick');
-    let touchId = null;
-
-    joystick.addEventListener('touchstart', (e) => {
-        e.preventDefault();
-        touchId = e.changedTouches[0].identifier;
-        handleJoystickMove(e.changedTouches[0], joystick, stick);
-    }, { passive: false });
-
-    joystick.addEventListener('touchmove', (e) => {
-        e.preventDefault();
-        for (let touch of e.changedTouches) {
-            if (touch.identifier === touchId) {
-                handleJoystickMove(touch, joystick, stick);
-            }
-        }
-    }, { passive: false });
-
-    joystick.addEventListener('touchend', () => {
-        stick.style.transform = 'translate(-50%, -50%)';
-        input.x = 0;
-        input.y = 0;
-        touchId = null;
-    }, { passive: true });
-
-    // Action buttons
-    const actionButtons = document.querySelectorAll('#actions1 .action-btn');
-    actionButtons.forEach(btn => {
-        btn.addEventListener('touchstart', (e) => {
-            e.preventDefault();
-            if (btn.classList.contains('roll-btn')) input.roll = true;
-            if (btn.classList.contains('whip-btn')) input.whip = true;
-        }, { passive: false });
-
-        btn.addEventListener('touchend', () => {
-            input.roll = false;
-            input.whip = false;
-        }, { passive: true });
+    // Title screen: tap a snake to pick it; anywhere else makes them jump.
+    const titleScreen = document.getElementById('titleScreen');
+    titleScreen.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button') || e.target.closest('#instructions') || e.target.closest('.title-panel')) return;
+        const p = titleToFrame(e.clientX, e.clientY);
+        const hit = (cx, cy, size) => p.x >= cx - size / 2 - 10 && p.x <= cx + size / 2 + 10 && p.y >= cy - size / 2 - 10 && p.y <= cy + size / 2 + 10;
+        if (hit(270, 195, 70)) { selectSnake('green'); return; }
+        if (hit(CONFIG.CANVAS_WIDTH - 270, 195, 98)) { selectSnake('orange'); return; }
+        makeTitleSnakesJump();
+    });
+    titleScreen.addEventListener('mousemove', (e) => {
+        const p = titleToFrame(e.clientX, e.clientY);
+        const over = (Math.abs(p.x - 270) < 45 || Math.abs(p.x - (CONFIG.CANVAS_WIDTH - 270)) < 60) && Math.abs(p.y - 195) < 60;
+        game.titleCanvas.style.cursor = over ? 'pointer' : 'default';
     });
 }
 
-function handleJoystickMove(touch, joystick, stick) {
-    const rect = joystick.getBoundingClientRect();
-    const centerX = rect.left + rect.width / 2;
-    const centerY = rect.top + rect.height / 2;
-    const dx = touch.clientX - centerX;
-    const dy = touch.clientY - centerY;
-    const distance = Math.min(Math.sqrt(dx * dx + dy * dy), 40);
-    const angle = Math.atan2(dy, dx);
-
-    stick.style.transform = `translate(-50%, -50%) translate(${Math.cos(angle) * distance}px, ${Math.sin(angle) * distance}px)`;
-
-    const deadzone = 10;
-    input.x = Math.abs(dx) > deadzone ? Math.max(-1, Math.min(1, dx / 30)) : 0;
-    input.y = Math.abs(dy) > deadzone ? Math.max(-1, Math.min(1, dy / 30)) : 0;
-}
-
-function updateKeyboardInput() {
-    input.x = 0;
-    input.y = 0;
-    if (game.keys['arrowleft'] || game.keys['a']) input.x = -1;
-    if (game.keys['arrowright'] || game.keys['d']) input.x = 1;
-    if (game.keys['arrowup'] || game.keys['w']) input.y = -1;
-    if (game.keys['arrowdown'] || game.keys['s']) input.y = 1;
+let layoutTimer = null;
+function layoutSoon() {
+    clearTimeout(layoutTimer);
+    layoutTimer = setTimeout(layout, 0);
 }
 
 function selectSnake(snakeId) {
     game.selectedSnakeId = snakeId;
     game.titleSnakes.left.selected = (snakeId === 'green');
     game.titleSnakes.right.selected = (snakeId === 'orange');
-
-    drawTitleScreen();
 
     // Visual feedback: make the selected snake jump
     if (snakeId === 'green') {
@@ -2200,24 +2015,36 @@ function selectSnake(snakeId) {
         game.titleSnakes.right.vy = -12;
         game.titleSnakes.right.jumping = true;
     }
+    AudioEngine.play('click');
+    AudioEngine.play('jump');
 }
 
 function startGame() {
     setScreen('game');
-    audioManager.hasInteracted = true;
-    audioManager.playBackground();
     game.running = true;
     game.paused = false;
-    document.getElementById('pauseOverlay').style.display = 'none';
+    game.pauseReason = null;
+    game.countdown = 0;
+    game.dyingTicks = 0;
+    game.hitPause = 0;
+    game.shake = 0;
+    game.waveTimer = 0;
+    game.pendingSpawn = null;
+    game.newBest = false;
+    showPauseOverlay(false);
     game.wave = game.startingWave;
     game.score = 0;
     game.enemies = [];
     game.particles = [];
+    game.popups = [];
+    game.flashes = [];
+    game.attack = null;
     game.defeatedFrogs = [];
     // Reset wave transition flags
     game.waveTransitioning = false;
     game.multiwaveTriggered = false;
     game.inMultiwave = false;
+    game.hudElements.last = {};
 
     // Generate fresh lily pads for this game
     createLilyPads();
@@ -2225,6 +2052,8 @@ function startGame() {
     // Use selected variant, defaulting to green if somehow not set
     const variantId = game.selectedSnakeId || 'green';
     const variant = SNAKE_VARIANTS[variantId];
+    Save.update(d => { d.lastSnake = variantId; });
+    document.body.dataset.snake = variant.spritePrefix;
 
     // Calculate starting position on leftmost lily pad (start a bit higher for fall-in effect)
     const firstPad = game.lilyPads[0];
@@ -2251,9 +2080,18 @@ function startGame() {
     game.player.onGround = false;
     game.player.width = 50;
     game.player.height = 40;
+    game.player.prevX = startX;
+    game.player.prevY = startY;
 
+    Input.releaseAll();
+    Input.freshStart();
+    Music.play('game');
     spawnWave();
-    gameLoop();
+    layout();
+    document.getElementById('stickHint').classList.toggle('visible', Input.touchMode && game.wave === 1);
+
+    // Started in portrait on a phone: pause behind the "turn your phone" hint.
+    checkOrientation();
 }
 
 function restartGame() {
@@ -2261,10 +2099,11 @@ function restartGame() {
     if (frogParade) {
         frogParade.stop();
     }
+    clearGameOverMusic();
 
     // If coming from shared URL, reload page without hash for fresh start
     if (game.isSharedResult) {
-        window.location.href = window.location.pathname;
+        window.location.href = window.location.pathname + window.location.search;
         return;
     } else if (game.player && game.player.variant) {
         // Remember which snake we were playing as for Play Again
@@ -2278,29 +2117,35 @@ function returnToTitle() {
     if (frogParade) {
         frogParade.stop();
     }
+    clearGameOverMusic();
     game.running = false;
-    audioManager.stopAll();
+    game.paused = false;
+    game.countdown = 0;
+    showPauseOverlay(false);
+    document.getElementById('turnOverlay').hidden = true;
 
     // Clear selection when returning to title
     game.selectedSnakeId = null;
     game.titleSnakes.left.selected = false;
     game.titleSnakes.right.selected = false;
 
+    showBest();
     setScreen('title');
-    drawTitleScreen();
-    audioManager.playTitle();
 }
 
 function setScreen(screen) {
     game.screen = screen;
+    document.body.dataset.screen = screen;
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     if (screen === 'title') {
         document.getElementById('titleScreen').classList.add('active');
+        Music.play('title');
     } else if (screen === 'game') {
         document.getElementById('gameScreen').classList.add('active');
     } else if (screen === 'gameover') {
         document.getElementById('gameOverScreen').classList.add('active');
     }
+    updateHints();
 }
 
 function getWaveFrogCount(wave) {
@@ -2314,11 +2159,28 @@ function getWaveFrogCount(wave) {
     return Math.min(count, CONFIG.MAX_FROGS_PER_WAVE);
 }
 
+// Frogs rain in at random x; one landing right on the snake is rerolled once.
+function spawnX() {
+    let x = Math.random() * (CONFIG.CANVAS_WIDTH - 100) + 50;
+    const p = game.player;
+    if (p) {
+        const cx = p.x + p.width / 2;
+        if (Math.abs(x - cx) < CONFIG.SPAWN_SAFE_BAND) {
+            // Reroll once to a random x outside the band
+            const lo = Math.max(50, cx - CONFIG.SPAWN_SAFE_BAND), hi = Math.min(CONFIG.CANVAS_WIDTH - 50, cx + CONFIG.SPAWN_SAFE_BAND);
+            const free = (CONFIG.CANVAS_WIDTH - 100) - (hi - lo);
+            let r = Math.random() * free;
+            x = 50 + r;
+            if (x >= lo) x += (hi - lo);
+        }
+    }
+    return x;
+}
+
 function spawnWave() {
-    audioManager.playBackground();
     const count = getWaveFrogCount(game.wave);
     for (let i = 0; i < count; i++) {
-        const x = Math.random() * (CONFIG.CANVAS_WIDTH - 100) + 50;
+        const x = spawnX();
         const y = 100;
         let type = 'small';
         if (game.wave > 2 && Math.random() < 0.3) type = 'medium';
@@ -2330,11 +2192,10 @@ function spawnWave() {
 }
 
 function spawnMultiWave(fromWave, toWave) {
-    audioManager.playBackground();
     for (let w = fromWave; w <= toWave; w++) {
         const count = getWaveFrogCount(w);
         for (let i = 0; i < count; i++) {
-            const x = Math.random() * (CONFIG.CANVAS_WIDTH - 100) + 50;
+            const x = spawnX();
             // Spread y positions vertically for a "raining frogs" effect
             const y = Math.random() * 300 - 100;
             let type = 'small';
@@ -2346,37 +2207,172 @@ function spawnMultiWave(fromWave, toWave) {
     }
 }
 
-function togglePause() {
-    if (!game.running || game.screen !== 'game') return;
-
-    game.paused = !game.paused;
-    game.hudElements.pauseOverlay.style.display = game.paused ? 'flex' : 'none';
+// ---------- Pausing: one way in, one way out ----------
+function pauseGame(reason) {
+    if (game.screen !== 'game' || !game.running || game.dyingTicks > 0) return false;
+    if (game.paused) return false;
+    game.paused = true;
+    game.countdown = 0;
+    game.pauseReason = reason;
+    Input.releaseAll();
+    window.gameReport?.snapshot();     // the last game frame, not the menu
+    showPauseOverlay(true);
+    Music.pause();
+    return true;
 }
 
-function gameLoop(timestamp = 0) {
-    if (!game.running) return;
-
-    game.time = timestamp; // Store for use in animations
-    const deltaTime = timestamp - game.lastTime;
-    game.lastTime = timestamp;
-
-    // Skip updates when paused, but keep rendering
-    if (!game.paused) {
-        update();
+function resumeGame(source) {
+    if (!game.paused) return;
+    if (window.gameReport?.isOpen()) return;
+    if (!document.getElementById('turnOverlay').hidden) return;
+    game.paused = false;
+    game.pauseReason = null;
+    document.getElementById('padLostLine').hidden = true;
+    showPauseOverlay(false);
+    closeSettings();
+    window.gameReport?.resumed();
+    Input.freshStart();
+    // Touch players get a 3-2-1 so their thumbs can find the controls.
+    if (Input.touchMode && Input.last === 'touch') {
+        game.countdown = 90;
+    } else {
+        Music.resume();
     }
-    render();
+}
 
-    requestAnimationFrame(gameLoop);
+function showPauseOverlay(on) {
+    const o = game.hudElements.pauseOverlay;
+    o.hidden = !on;
+    o.style.display = on ? 'flex' : 'none';
+    if (on) document.getElementById('soundHintPause').hidden = !needsGestureForSound();
+}
+
+function needsGestureForSound() {
+    return audioManager.wantsSound && !AudioEngine.unlocked;
+}
+
+// ---------- The one loop ----------
+const loop = { raf: 0, last: null, acc: 0, frameLog: [], perf: { n: 0, sum: 0, worst: 0, over: 0, iv: [] } };
+
+function startLoop() {
+    if (loop.raf) cancelAnimationFrame(loop.raf);
+    loop.last = null;
+    loop.acc = 0;
+    loop.raf = requestAnimationFrame(frame);
+}
+
+function logFrame(name) {
+    const log = loop.frameLog;
+    const last = log[log.length - 1];
+    if (last && last[0] === name) last[1]++;
+    else { log.push([name, 1]); if (log.length > 200) log.shift(); }
+}
+
+function frame(ts) {
+    loop.raf = requestAnimationFrame(frame);
+    if (loop.last === null) loop.last = ts;
+    let dt = ts - loop.last;
+    loop.last = ts;
+    const t0 = performance.now();
+    if (dt > 0) {
+        const iv = loop.perf.iv;
+        iv.push(dt);
+        if (iv.length > 600) iv.shift();
+    }
+    dt = Math.min(dt, CONFIG.TICK_MS * CONFIG.MAX_TICKS_PER_FRAME);
+
+    Pad.poll(dt);
+    Music.update();
+
+    let alpha = 1;
+    if (game.screen === 'game' && game.running) {
+        if (game.paused) {
+            loop.acc = 0;
+        } else {
+            loop.acc += dt;
+            while (loop.acc >= CONFIG.TICK_MS) {
+                loop.acc -= CONFIG.TICK_MS;
+                tick();
+            }
+            alpha = loop.acc / CONFIG.TICK_MS;
+        }
+        render(alpha);
+        logFrame('game' + (game.paused ? '>pause' : '') + (game.countdown > 0 ? '>countdown' : ''));
+    } else {
+        loop.acc += dt;
+        while (loop.acc >= CONFIG.TICK_MS) {
+            loop.acc -= CONFIG.TICK_MS;
+            game.tick++;
+            if (game.screen === 'title') updateTitleSnakes();
+            if (game.screen === 'gameover' && frogParade) frogParade.tick();
+        }
+        alpha = loop.acc / CONFIG.TICK_MS;
+        if (game.screen === 'title') drawTitleScreen();
+        if (game.screen === 'gameover' && frogParade) frogParade.render(alpha);
+        logFrame(game.screen + overlaysName());
+    }
+    const work = performance.now() - t0;
+    const p = loop.perf;
+    p.n++; p.sum += work; p.worst = Math.max(p.worst, work); if (work > 20) p.over++;
+}
+
+function overlaysName() {
+    let n = '';
+    if (document.getElementById('volumeMenu').classList.contains('visible')) n += '>settings';
+    if (document.getElementById('instructions').classList.contains('expanded')) n += '>howto';
+    return n;
+}
+
+function tick() {
+    game.tick++;
+
+    // 3-2-1 after a touch resume: play waits, inputs held at "go" count from "go".
+    if (game.countdown > 0) {
+        game.countdown--;
+        if (game.countdown === 0) Music.resume();
+        updateCountdown();
+        return;
+    }
+    updateCountdown();
+
+    if (game.dyingTicks > 0) {
+        // The world holds still for a second, then the game-over screen.
+        for (let i = game.particles.length - 1; i >= 0; i--) {
+            const pt = game.particles[i];
+            pt.prevX = pt.x; pt.prevY = pt.y;
+            pt.update();
+            if (pt.life <= 0) { particlePool.release(pt); game.particles.splice(i, 1); }
+        }
+        game.dyingTicks--;
+        if (game.dyingTicks === 0) showGameOver();
+        return;
+    }
+
+    if (game.hitPause > 0) {
+        game.hitPause--;
+        return;
+    }
+
+    update();
 }
 
 function update() {
-    updateKeyboardInput();
+    Input.merge();
+
+    // Remember where everything was, for smooth drawing between ticks.
+    const p = game.player;
+    if (p) { p.prevX = p.x; p.prevY = p.y; }
+    for (let i = 0; i < game.enemies.length; i++) { const e = game.enemies[i]; e.prevX = e.x; e.prevY = e.y; }
+    for (const pad of game.lilyPads) { pad.prevX = pad.x; pad.prevY = pad.y; }
+    for (const pt of game.particles) { pt.prevX = pt.x; pt.prevY = pt.y; }
 
     if (game.player && !game.player.dead) {
         game.player.update();
     }
+    if (game.dyingTicks > 0) return;   // the snake just died
 
-    game.enemies.forEach(enemy => enemy.update());
+    for (let i = 0; i < game.enemies.length; i++) game.enemies[i].update();
+    if (game.dyingTicks > 0) return;
 
     // Remove dead enemies (in-place to avoid creating new array every frame)
     for (let i = game.enemies.length - 1; i >= 0; i--) {
@@ -2388,6 +2384,7 @@ function update() {
     // Check wave completion
     if (game.enemies.length === 0 && game.running && !game.waveTransitioning) {
         game.waveTransitioning = true;
+        game.waveTimer = CONFIG.WAVE_BREATHER_TICKS;
 
         // Check if we should trigger multiwave
         const shouldTriggerMultiwave =
@@ -2400,32 +2397,30 @@ function update() {
             // Just cleared multiwave - jump to after multiwaveTarget
             game.wave = game.multiwaveTarget + 1;
             game.inMultiwave = false;
-            setTimeout(() => {
-                if (game.running) {
-                    spawnWave();
-                    game.waveTransitioning = false;
-                }
-            }, 2000);
+            game.pendingSpawn = 'wave';
         } else if (shouldTriggerMultiwave) {
             // Trigger multiwave
             game.wave = game.startingWave + 1;
             game.multiwaveTriggered = true;
             game.inMultiwave = true;
-            setTimeout(() => {
-                if (game.running) {
-                    spawnMultiWave(game.startingWave + 1, game.multiwaveTarget);
-                    game.waveTransitioning = false;
-                }
-            }, 2000);
+            game.pendingSpawn = 'multi';
         } else {
             // Normal wave progression
             game.wave++;
-            setTimeout(() => {
-                if (game.running) {
-                    spawnWave();
-                    game.waveTransitioning = false;
-                }
-            }, 2000);
+            game.pendingSpawn = 'wave';
+        }
+        document.getElementById('stickHint').classList.remove('visible');
+    }
+
+    // The breather between waves counts ticks (so pausing pauses it too).
+    if (game.waveTimer > 0) {
+        game.waveTimer--;
+        if (game.waveTimer === 0 && game.running) {
+            if (game.pendingSpawn === 'multi') spawnMultiWave(game.startingWave + 1, game.multiwaveTarget);
+            else spawnWave();
+            game.pendingSpawn = null;
+            game.waveTransitioning = false;
+            AudioEngine.play('wave');
         }
     }
 
@@ -2441,16 +2436,55 @@ function update() {
         }
     }
 
+    // Pop-ups and hit flashes
+    for (let i = game.popups.length - 1; i >= 0; i--) {
+        const pu = game.popups[i];
+        pu.life--;
+        pu.y -= 0.6;
+        if (pu.life <= 0) game.popups.splice(i, 1);
+    }
+    for (let i = game.flashes.length - 1; i >= 0; i--) {
+        if (--game.flashes[i].life <= 0) game.flashes.splice(i, 1);
+    }
+    if (game.shake > 0) game.shake = Math.max(0, game.shake - 0.6);
+
     // Update HUD
     updateHUD();
 }
 
-function render() {
+// Draw with each moving thing blended between its last two ticks.
+function blendAll(alpha, list) {
+    for (let i = 0; i < list.length; i++) {
+        const o = list[i];
+        o._rx = o.x; o._ry = o.y;
+        if (Math.abs(o.x - o.prevX) < 100 && Math.abs(o.y - o.prevY) < 100) {
+            o.x = o.prevX + (o.x - o.prevX) * alpha;
+            o.y = o.prevY + (o.y - o.prevY) * alpha;
+        }
+    }
+}
+function unblendAll(list) {
+    for (let i = 0; i < list.length; i++) { const o = list[i]; o.x = o._rx; o.y = o._ry; }
+}
+
+function render(alpha = 1) {
     const ctx = game.ctx;
+    if (!ctx) return;
+    const blend = !game.paused && game.countdown === 0 && game.hitPause === 0 && game.dyingTicks === 0;
+    const a = blend ? alpha : 1;
+    game.time = (game.tick + a) * CONFIG.TICK_MS;
+    const lists = [game.lilyPads, game.enemies, game.particles];
+    if (game.player) lists.push([game.player]);
+    if (a < 1) lists.forEach(l => blendAll(a, l));
+
+    ctx.save();
+    if (game.shake > 0) {
+        ctx.translate((Math.random() * 2 - 1) * game.shake, (Math.random() * 2 - 1) * game.shake);
+    }
 
     // Draw background image
     const bg = assets.get('background_swamp');
-    ctx.drawImage(bg, 0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
+    if (bg && bg.complete) ctx.drawImage(bg, -10, -10, CONFIG.CANVAS_WIDTH + 20, CONFIG.CANVAS_HEIGHT + 20);
 
     // Draw lily pads
     game.lilyPads.forEach(pad => pad.draw(ctx));
@@ -2459,53 +2493,104 @@ function render() {
         game.player.draw(ctx);
     }
 
-    game.enemies.forEach(enemy => enemy.draw(ctx));
+    for (let i = 0; i < game.enemies.length; i++) game.enemies[i].draw(ctx);
 
     // Draw particles
-    game.particles.forEach(p => p.draw(ctx));
+    for (let i = 0; i < game.particles.length; i++) game.particles[i].draw(ctx);
+
+    // Hit flashes (the person's own effect_hit art)
+    const hit = assets.get('effect_hit');
+    if (hit && hit.complete) {
+        for (const f of game.flashes) {
+            const s = 46 + (6 - f.life) * 6;
+            ctx.globalAlpha = Math.min(1, f.life / 3);
+            ctx.drawImage(hit, f.x - s / 2, f.y - s / 2, s, s * hit.height / hit.width);
+        }
+        ctx.globalAlpha = 1;
+    }
+
+    // Score pop-ups
+    if (game.popups.length) {
+        ctx.font = 'bold 22px "Courier New", monospace';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#1d3a1f';
+        for (const pu of game.popups) {
+            ctx.globalAlpha = Math.min(1, pu.life / 15);
+            const x = Math.max(70, Math.min(CONFIG.CANVAS_WIDTH - 70, pu.x));
+            const y = Math.max(30, pu.y - 10);
+            ctx.strokeText(pu.text, x, y);
+            ctx.fillStyle = '#f2d33a';
+            ctx.fillText(pu.text, x, y);
+        }
+        ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+
+    if (a < 1) lists.forEach(l => unblendAll(l));
+    if (Input.touchMode) fadeControls();
+}
+
+function updateCountdown() {
+    const el = document.getElementById('countdown');
+    const n = game.countdown > 0 ? Math.ceil(game.countdown / 30) : 0;
+    const text = n > 0 ? String(n) : '';
+    if (el.textContent !== text) {
+        el.textContent = text;
+        el.hidden = !text;
+    }
+}
+
+// Only the snake fades the touch controls (frogs never do, so no strobing).
+const fadeState = new Map();
+function fadeControls() {
+    const p = game.player;
+    if (!p) return;
+    const sx = view.left + (p.x + p.width / 2) * view.scale;
+    const sy = view.top + (p.y + p.height / 2) * view.scale;
+    const r = 40 * view.scale;
+    const now = performance.now();
+    const els = [...document.querySelectorAll('.action-btn')];
+    const base = document.getElementById('stickBase');
+    if (base.classList.contains('visible')) els.push(base);
+    for (const el of els) {
+        const b = el.getBoundingClientRect();
+        const under = sx + r > b.left && sx - r < b.right && sy + r > b.top && sy - r < b.bottom;
+        const st = fadeState.get(el) || { faded: false, since: 0 };
+        if (under && !st.faded) { st.faded = true; st.since = now; el.classList.add('faded'); }
+        else if (!under && st.faded && now - st.since > 500) { st.faded = false; el.classList.remove('faded'); }
+        else if (under) st.since = now;
+        fadeState.set(el, st);
+    }
 }
 
 function updateHUD() {
     if (!game.player || !game.hudElements) return;
 
     const hud = game.hudElements;
+    const last = hud.last;
+    const set = (key, el, prop, value) => {
+        if (el && last[key] !== value) { last[key] = value; if (prop === 'width') el.style.width = value; else el[prop] = value; }
+    };
 
-    if (hud.healthBar) {
-        hud.healthBar.style.width = game.player.health + '%';
-    }
-
-    if (hud.comboDisplay) {
-        hud.comboDisplay.textContent = game.player.combo;
-    }
-
-    if (hud.playerName && game.player.variant) {
-        hud.playerName.textContent = game.player.variant.displayName;
-    }
+    set('health', hud.healthBar, 'width', game.player.health + '%');
+    set('combo', hud.comboDisplay, 'textContent', String(game.player.combo));
+    if (game.player.variant) set('name', hud.playerName, 'textContent', game.player.variant.displayName);
 
     // Update player portrait based on current action
     if (hud.portrait && game.player.variant) {
         const spritePrefix = game.player.variant.spritePrefix;
         const spriteName = getSnakeSpriteName(spritePrefix, game.player.state, game.player.inWater, game.player.onGround);
-
-        // Update portrait src if sprite is available (fallback to idle if sprite missing)
-        if (assets.images[spriteName]) {
-            hud.portrait.src = assets.images[spriteName].src;
-        } else if (assets.images[`${spritePrefix}_idle`]) {
-            hud.portrait.src = assets.images[`${spritePrefix}_idle`].src;
-        }
+        const img = assets.images[spriteName] || assets.images[`${spritePrefix}_idle`];
+        if (img) set('portrait', hud.portrait, 'src', img.src);
     }
 
-    if (hud.waveNumber) {
-        if (game.inMultiwave) {
-            hud.waveNumber.textContent = `Waves ${game.startingWave + 1}-${game.multiwaveTarget}`;
-        } else {
-            hud.waveNumber.textContent = `Wave ${game.wave}`;
-        }
+    if (game.inMultiwave) {
+        set('wave', hud.waveNumber, 'textContent', `Waves ${game.startingWave + 1}-${game.multiwaveTarget}`);
+    } else {
+        set('wave', hud.waveNumber, 'textContent', `Wave ${game.wave}`);
     }
-
-    if (hud.enemyCount) {
-        hud.enemyCount.textContent = `Frogs: ${game.enemies.length}`;
-    }
+    set('frogs', hud.enemyCount, 'textContent', `Frogs: ${game.enemies.length}`);
 }
 
 // Parse Game Over URL parameters for shareable results
@@ -2545,22 +2630,34 @@ function parseGameOverURL() {
 function populateFromURL(urlData) {
     game.score = urlData.score;
     game.wave = urlData.waves + 1; // Add 1 because gameOver() displays wave - 1
+    game.startingWave = 1;
     game.selectedSnakeId = urlData.snake; // Remember which snake was used
 
-    // Build defeatedFrogs array
+    // Build defeatedFrogs array (the parade shows at most what a run could)
+    const cap = 50000;
     game.defeatedFrogs = [];
-    for (let i = 0; i < urlData.small; i++) {
-        game.defeatedFrogs.push({ type: 'small' });
-    }
-    for (let i = 0; i < urlData.medium; i++) {
-        game.defeatedFrogs.push({ type: 'medium' });
-    }
-    for (let i = 0; i < urlData.poison; i++) {
-        game.defeatedFrogs.push({ type: 'poison_dart' });
-    }
-    for (let i = 0; i < urlData.boss; i++) {
-        game.defeatedFrogs.push({ type: 'large' });
-    }
+    const add = (n, type) => { for (let i = 0; i < Math.min(n, cap); i++) game.defeatedFrogs.push({ type }); };
+    add(urlData.small, 'small');
+    add(urlData.medium, 'medium');
+    add(urlData.poison, 'poison_dart');
+    add(urlData.boss, 'large');
+}
+
+function shareURL() {
+    // Calculate frog counts from game.defeatedFrogs
+    const frogCounts = { small: 0, medium: 0, poison_dart: 0, large: 0 };
+    game.defeatedFrogs.forEach(frog => {
+        if (frogCounts.hasOwnProperty(frog.type)) {
+            frogCounts[frog.type]++;
+        }
+    });
+
+    // Get snake ID from player or selectedSnakeId
+    const snakeId = game.player ? game.player.variant.id : (game.selectedSnakeId || 'green');
+
+    // Generate URL (waves completed is relative to starting wave)
+    const wavesCompleted = game.wave - game.startingWave;
+    return `${window.location.origin}${window.location.pathname}#score=${game.score}&waves=${wavesCompleted}&small=${frogCounts.small}&medium=${frogCounts.medium}&poison=${frogCounts.poison_dart}&boss=${frogCounts.large}&snake=${snakeId}`;
 }
 
 // Animate a counter from 0 to targetValue with ease-out effect
@@ -2592,48 +2689,22 @@ function animateCounter(element, targetValue, duration = 500, delay = 0) {
     }, delay);
 }
 
+// The snake died: hold the swamp still for a second, then the game-over screen.
 function gameOver(isSharedResult = false) {
-    game.running = false;
-    if (!isSharedResult) {
-        audioManager.stopAll();
+    if (isSharedResult) {
+        prepareGameOver(true);
+        showGameOver(true);
+        return;
     }
+    if (game.dyingTicks > 0) return;
+    game.dyingTicks = CONFIG.DEATH_DELAY_TICKS;
+    Music.stop();
+}
 
-    // Calculate frog counts by type
-    const frogCounts = {
-        small: 0,
-        medium: 0,
-        poison_dart: 0,
-        large: 0
-    };
+let gameOverMusicTimer = null;
+function clearGameOverMusic() { clearTimeout(gameOverMusicTimer); gameOverMusicTimer = null; }
 
-    game.defeatedFrogs.forEach(frog => {
-        if (frogCounts.hasOwnProperty(frog.type)) {
-            frogCounts[frog.type]++;
-        }
-    });
-
-    const totalFrogs = game.defeatedFrogs.length;
-    const wavesCompleted = game.wave - game.startingWave;
-
-    // Get all counter elements (score/wave use inner spans for animation)
-    const scoreEl = document.getElementById('finalScoreValue');
-    const waveEl = document.getElementById('finalWaveValue');
-    const totalFrogsEl = document.getElementById('totalFrogs');
-    const smallEl = document.getElementById('smallFrogCount');
-    const mediumEl = document.getElementById('mediumFrogCount');
-    const poisonEl = document.getElementById('poisonFrogCount');
-    const bossEl = document.getElementById('bossFrogCount');
-
-    // Initialize all to 0
-    [scoreEl, waveEl, totalFrogsEl, smallEl, mediumEl, poisonEl, bossEl].forEach(el => {
-        if (el) el.textContent = '0';
-    });
-
-    // Update snake portrait on Game Over screen
-    game.gameOverPortraitState = 'idle';
-    game.gameOverPortraitTimer = 0;
-    updateGameOverPortrait();
-
+function prepareGameOver(isSharedResult) {
     // Update buttons for shared results
     const shareBtn = document.getElementById('shareBtn');
     const restartBtn = document.getElementById('restartBtn');
@@ -2651,24 +2722,92 @@ function gameOver(isSharedResult = false) {
         if (restartBtn) restartBtn.textContent = 'Play Again';
         if (titleBtn) titleBtn.style.display = '';
     }
+    document.getElementById('shareFeedback').hidden = true;
+    document.getElementById('shareLink').hidden = true;
+}
 
-    setTimeout(() => {
-        // Background already set during init, just show the screen
-        setScreen('gameover');
+let gameOverShownAt = 0;
+function gameOverReady() { return performance.now() - gameOverShownAt > 800; }
 
-        // Animate all counters together when screen becomes visible
-        animateCounter(scoreEl, game.score, 2000, 0);
-        animateCounter(waveEl, wavesCompleted, 2000, 0);
-        animateCounter(totalFrogsEl, totalFrogs, 2000, 0);
-        animateCounter(smallEl, frogCounts.small, 2000, 0);
-        animateCounter(mediumEl, frogCounts.medium, 2000, 0);
-        animateCounter(poisonEl, frogCounts.poison_dart, 2000, 0);
-        animateCounter(bossEl, frogCounts.large, 2000, 0);
+function showGameOver(isSharedResult = false) {
+    game.running = false;
+    game.paused = false;
+    showPauseOverlay(false);
+    if (!isSharedResult) prepareGameOver(false);
 
-        // Start the frog parade
-        if (!frogParade) frogParade = new FrogParade();
-        frogParade.start(game.defeatedFrogs);
-    }, 1000);
+    // Calculate frog counts by type
+    const frogCounts = { small: 0, medium: 0, poison_dart: 0, large: 0 };
+    game.defeatedFrogs.forEach(frog => {
+        if (frogCounts.hasOwnProperty(frog.type)) {
+            frogCounts[frog.type]++;
+        }
+    });
+
+    const totalFrogs = game.defeatedFrogs.length;
+    const wavesCompleted = game.wave - game.startingWave;
+
+    // Best score (shared results don't count)
+    const prevBest = Save.data.best.score;
+    game.newBest = false;
+    if (!isSharedResult && game.score > prevBest) {
+        game.newBest = true;
+        Save.update(d => { d.best.score = game.score; d.best.waves = Math.max(d.best.waves, wavesCompleted); });
+    } else if (!isSharedResult && wavesCompleted > Save.data.best.waves) {
+        Save.update(d => { d.best.waves = wavesCompleted; });
+    }
+    document.getElementById('bestValue').textContent = Save.data.best.score;
+    document.getElementById('finalBest').hidden = isSharedResult;
+    const nb = document.getElementById('newBest');
+    nb.hidden = true;
+    nb.classList.remove('flash');
+
+    // Get all counter elements (score/wave use inner spans for animation)
+    const scoreEl = document.getElementById('finalScoreValue');
+    const waveEl = document.getElementById('finalWaveValue');
+    const totalFrogsEl = document.getElementById('totalFrogs');
+    const smallEl = document.getElementById('smallFrogCount');
+    const mediumEl = document.getElementById('mediumFrogCount');
+    const poisonEl = document.getElementById('poisonFrogCount');
+    const bossEl = document.getElementById('bossFrogCount');
+
+    // Update snake portrait on Game Over screen
+    game.gameOverPortraitState = 'idle';
+    game.gameOverPortraitTimer = 0;
+    updateGameOverPortrait();
+
+    // Mash guard: buttons ignore input for 0.8 s and pointers already down.
+    gameOverShownAt = performance.now();
+    Input.releaseAll();
+    setScreen('gameover');
+
+    // Animate all counters together when screen becomes visible
+    animateCounter(scoreEl, game.score, 2000, 0);
+    animateCounter(waveEl, wavesCompleted, 2000, 0);
+    animateCounter(totalFrogsEl, totalFrogs, 2000, 0);
+    animateCounter(smallEl, frogCounts.small, 2000, 0);
+    animateCounter(mediumEl, frogCounts.medium, 2000, 0);
+    animateCounter(poisonEl, frogCounts.poison_dart, 2000, 0);
+    animateCounter(bossEl, frogCounts.large, 2000, 0);
+
+    // Start the frog parade
+    if (!frogParade) frogParade = new FrogParade();
+    frogParade.start(game.defeatedFrogs);
+
+    // Sound: the game-over sting, then the title track softly under the parade.
+    Music.stop();
+    clearGameOverMusic();
+    if (!isSharedResult) AudioEngine.play('gameover');
+    gameOverMusicTimer = setTimeout(() => {
+        if (game.screen === 'gameover') Music.play('title', 0.6);
+    }, isSharedResult ? 0 : 1900);
+    if (game.newBest) {
+        setTimeout(() => {
+            if (game.screen !== 'gameover') return;
+            nb.hidden = false;
+            nb.classList.add('flash');
+            AudioEngine.play('best');
+        }, 2100);
+    }
 }
 
 function updateGameOverPortrait() {
@@ -2706,6 +2845,419 @@ function updateGameOverPortrait() {
             updateGameOverPortrait();
         }, game.gameOverPortraitTimer);
     }
+}
+
+// ---------- Phones held upright ----------
+function checkOrientation() {
+    const overlay = document.getElementById('turnOverlay');
+    const show = Input.touchMode && view.portrait && game.screen === 'game' && game.running &&
+        !Save.data.portraitAnyway && game.dyingTicks === 0;
+    if (show) {
+        pauseGame('rotate');
+        overlay.hidden = false;
+    } else if (!overlay.hidden) {
+        overlay.hidden = true;   // rotating back lands on the Pause screen
+    }
+}
+
+// ---------- Sound settings and the speaker ----------
+const audioManager = {
+    toggleButton: null,
+    volumeMenu: null,
+    longPressTimer: null,
+    wantsSound: false,      // someone asked for sound before a gesture allowed it
+
+    init() {
+        const d = Save.data;
+        this.toggleButton = document.getElementById('audioToggle');
+        this.volumeMenu = document.getElementById('volumeMenu');
+        AudioEngine.muted = d.muted;
+        AudioEngine.volumes = { ...d.volumes };
+        this.updateButtonState();
+        this.initVolumeSliders();
+
+        this.toggleButton.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (this.longPressFired) { this.longPressFired = false; return; }
+            this.toggle('click');
+        });
+        this.toggleButton.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            openSettings(this.toggleButton);
+        });
+        // Long press opens the menu on phones.
+        this.toggleButton.addEventListener('pointerdown', (e) => {
+            if (e.pointerType === 'mouse') return;
+            clearTimeout(this.longPressTimer);
+            this.longPressFired = false;
+            this.longPressTimer = setTimeout(() => {
+                this.longPressFired = true;
+                openSettings(this.toggleButton);
+            }, 500);
+        });
+        const cancel = () => clearTimeout(this.longPressTimer);
+        this.toggleButton.addEventListener('pointerup', cancel);
+        this.toggleButton.addEventListener('pointercancel', cancel);
+        this.toggleButton.addEventListener('pointerleave', cancel);
+    },
+
+    initVolumeSliders() {
+        const v = AudioEngine.volumes;
+        const pairs = [['overall', 'overallVolume', 'overallValue'], ['music', 'musicVolume', 'musicValue'], ['sfx', 'sfxVolume', 'sfxValue']];
+        let saveTimeout;
+        for (const [key, sliderId, valueId] of pairs) {
+            const slider = document.getElementById(sliderId);
+            const value = document.getElementById(valueId);
+            slider.value = Math.round(v[key] * 100);
+            value.textContent = Math.round(v[key] * 100);
+            slider.addEventListener('input', () => {
+                const val = parseInt(slider.value);
+                value.textContent = val;
+                AudioEngine.setVolumes({ [key]: val / 100 });
+                clearTimeout(saveTimeout);
+                saveTimeout = setTimeout(() => Save.update(d => { d.volumes = { ...AudioEngine.volumes }; }), 300);
+            });
+        }
+    },
+
+    toggle(source) {
+        const turningOn = AudioEngine.muted;
+        if (turningOn && !AudioEngine.unlocked) {
+            // A controller press can't allow sound: ask for a key or click once.
+            if (source === 'pad') {
+                this.wantsSound = true;
+                showSoundHint();
+                return;
+            }
+            AudioEngine.unlock();
+        }
+        AudioEngine.setMuted(!AudioEngine.muted);
+        Save.update(d => { d.muted = AudioEngine.muted; });
+        this.updateButtonState();
+        this.wantsSound = false;
+        showSoundHint();
+
+        if (AudioEngine.muted) {
+            Music.pause();
+        } else {
+            AudioEngine.play('click');
+            if (game.screen === 'title') Music.play('title');
+            else if (game.screen === 'gameover') Music.play('title', 0.6);
+            else if (game.screen === 'game' && game.running && !game.paused) {
+                if (Music.current === 'game') Music.resume(); else Music.play('game');
+            }
+        }
+    },
+
+    updateButtonState() {
+        this.toggleButton.classList.toggle('unmuted', !AudioEngine.muted);
+        this.toggleButton.setAttribute('aria-label', AudioEngine.muted ? 'Sound is off. Turn sound on' : 'Sound is on. Turn sound off');
+    },
+};
+
+function showSoundHint() {
+    const need = needsGestureForSound();
+    document.getElementById('soundHintTitle').hidden = !need;
+    document.getElementById('soundHintPause').hidden = !need;
+}
+
+// A real gesture after a controller asked for sound: turn it on now.
+window.addEventListener('pointerup', () => { if (audioManager.wantsSound) setTimeout(() => { if (audioManager.wantsSound && AudioEngine.muted) audioManager.toggle('gesture'); }, 0); }, true);
+window.addEventListener('keydown', (e) => { if (audioManager.wantsSound && !(e.key === 'm' || e.key === 'M')) setTimeout(() => { if (audioManager.wantsSound && AudioEngine.muted) audioManager.toggle('gesture'); }, 0); }, true);
+
+// ---------- Settings, pause, title and game-over menus ----------
+let settingsOpener = null;
+function openSettings(opener) {
+    const m = document.getElementById('volumeMenu');
+    if (m.classList.contains('visible')) return;
+    if (game.screen === 'game' && game.running) pauseGame('settings');
+    settingsOpener = opener || null;
+    m.classList.add('visible');
+    m.setAttribute('aria-hidden', 'false');
+    updateReportButtons();
+    AudioEngine.play('click');
+}
+
+function closeSettings() {
+    const m = document.getElementById('volumeMenu');
+    if (!m.classList.contains('visible')) return false;
+    m.classList.remove('visible');
+    m.setAttribute('aria-hidden', 'true');
+    if (settingsOpener && Focus.current) Focus.set(Focus.current.layer, settingsOpener);
+    return true;
+}
+
+function closeHowTo() {
+    const ins = document.getElementById('instructions');
+    if (!ins.classList.contains('expanded')) return false;
+    ins.classList.remove('expanded');
+    return true;
+}
+
+function closeTopMenu() {
+    if (window.gameReport?.isOpen()) return true;
+    if (closeSettings()) return true;
+    if (game.screen === 'title' && document.getElementById('instructions').classList.contains('modal') && closeHowTo()) return true;
+    return false;
+}
+
+function guarded(fn) {
+    // Game-over buttons: ignore input in the first 0.8 s and presses that started before the screen.
+    return (e) => {
+        if (game.screen === 'gameover') {
+            if (!gameOverReady()) return;
+            if (e && e.isTrusted && e.detail > 0 && lastPointerDownAt < gameOverShownAt) return;
+        }
+        fn(e);
+    };
+}
+
+function setupMenus() {
+    const $ = (id) => document.getElementById(id);
+    const click = () => AudioEngine.play('click');
+
+    $('startBtn').addEventListener('click', () => {
+        click();
+        if (!game.selectedSnakeId) game.selectedSnakeId = Save.data.lastSnake || 'green';
+        startGame();
+    });
+    $('titleSettingsBtn').addEventListener('click', (e) => openSettings(e.currentTarget));
+    $('restartBtn').addEventListener('click', guarded(() => { click(); restartGame(); }));
+    $('titleBtn').addEventListener('click', guarded(() => { click(); returnToTitle(); }));
+    $('shareBtn').addEventListener('click', guarded(() => {
+        click();
+        const url = shareURL();
+        const done = () => {
+            const fb = $('shareFeedback');
+            fb.hidden = false;
+            fb.classList.remove('show'); void fb.offsetWidth; fb.classList.add('show');
+            setTimeout(() => { fb.hidden = true; }, 2000);
+        };
+        const fallback = () => {
+            const box = $('shareLink');
+            box.hidden = false;
+            box.value = url;
+            try { box.focus({ preventScroll: true }); box.select(); } catch { }
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(done).catch(fallback);
+        } else fallback();
+    }));
+
+    // Parade control buttons
+    $('paradeReplayBtn').addEventListener('click', () => {
+        if (frogParade) {
+            click();
+            const replayBtn = $('paradeReplayBtn');
+            replayBtn.classList.add('rotating');
+            setTimeout(() => replayBtn.classList.remove('rotating'), 500);
+            frogParade.replay();
+        }
+    });
+    $('paradeSpeedBtn').addEventListener('click', () => {
+        if (frogParade) {
+            click();
+            frogParade.cycleSpeed();
+            $('paradeSpeedBtn').dataset.speed = frogParade.speed;
+            $('paradeSpeedBtn').setAttribute('aria-label', `Parade speed ${frogParade.speed}x`);
+        }
+    });
+
+    // Pause screen
+    $('pauseBtn').addEventListener('click', (e) => { e.stopPropagation(); Game.togglePause('button'); });
+    $('resumeBtn').addEventListener('click', (e) => { e.stopPropagation(); click(); resumeGame('button'); });
+    $('pauseSettingsBtn').addEventListener('click', (e) => { e.stopPropagation(); openSettings(e.currentTarget); });
+    $('pauseTitleBtn').addEventListener('click', (e) => { e.stopPropagation(); click(); returnToTitle(); });
+    $('fullscreenBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const de = document.documentElement;
+        if (document.fullscreenElement) { document.exitFullscreen?.(); return; }
+        const p = de.requestFullscreen ? de.requestFullscreen() : null;
+        if (p && p.then) p.then(() => { try { screen.orientation.lock('landscape').catch(() => { }); } catch { } }).catch(() => { });
+    });
+    if (!document.fullscreenEnabled) $('fullscreenBtn').remove();
+
+    // Settings
+    $('vibrationToggle').addEventListener('click', () => {
+        Save.update(d => { d.vibration = !d.vibration; });
+        updateVibrationToggle();
+        click();
+    });
+    updateVibrationToggle();
+    $('settingsCloseBtn').addEventListener('click', () => { click(); closeSettings(); });
+    // Close when clicking outside it
+    document.addEventListener('pointerdown', (e) => {
+        const m = $('volumeMenu');
+        if (m.classList.contains('visible') && !m.contains(e.target) && !e.target.closest('#audioToggle') && !e.target.closest('gh-feedback')) {
+            closeSettings();
+        }
+    });
+
+    // How to play: collapsible on short screens, a panel on tall ones
+    const ins = $('instructions');
+    $('howToBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        click();
+        ins.classList.add('expanded');
+        updateReportButtons();
+    });
+    $('closeInstructions').addEventListener('click', (e) => {
+        e.stopPropagation();
+        click();
+        closeHowTo();
+        Focus.set('title', $('howToBtn'));
+    });
+
+    // Turn-your-phone overlay
+    $('playUprightBtn').addEventListener('click', () => {
+        Save.update(d => { d.portraitAnyway = true; });
+        $('turnOverlay').hidden = true;
+        layout();
+    });
+
+    // Focus layers for the controller (see the design's table)
+    Focus.register('title', {
+        items: () => [[$('startBtn')], [$('howToBtn')], [$('titleSettingsBtn')]],
+        start: () => $('startBtn'),
+        onLeftRight: (dir) => { selectSnake(dir === 'left' ? 'green' : 'orange'); return true; },
+        button: (i) => {
+            if (i === 9) { $('startBtn').click(); return true; }
+            return false;
+        },
+    });
+    Focus.register('howto', {
+        items: () => [[$('closeInstructions')]],
+        start: () => $('closeInstructions'),
+        onUpDown: (dir) => { $('instructionsContent').scrollBy({ top: dir === 'up' ? -60 : 60 }); return true; },
+        back: () => { $('closeInstructions').click(); return true; },
+    });
+    Focus.register('settings', {
+        items: () => [[$('overallVolume')], [$('musicVolume')], [$('sfxVolume')], [$('vibrationToggle')], [$('settingsReportBtn')], [$('settingsCloseBtn')]],
+        start: () => $('overallVolume'),
+        onLeftRight: (dir, el) => {
+            if (el && el.type === 'range') {
+                el.value = Math.max(0, Math.min(100, parseInt(el.value) + (dir === 'left' ? -5 : 5)));
+                el.dispatchEvent(new Event('input'));
+                return true;
+            }
+            return false;
+        },
+        back: () => { closeSettings(); return true; },
+    });
+    Focus.register('pause', {
+        items: () => [[$('resumeBtn')], [$('pauseSettingsBtn')], [$('pauseReportBtn')], [$('pauseTitleBtn')]],
+        start: () => $('resumeBtn'),
+        back: () => { resumeGame('pad'); return true; },
+        button: (i) => { if (i === 9) { resumeGame('pad'); return true; } return false; },
+    });
+    Focus.register('gameover', {
+        items: () => [[$('paradeSpeedBtn'), $('paradeReplayBtn')], [$('shareBtn'), $('titleBtn'), $('restartBtn')]],
+        start: () => $('restartBtn'),
+        back: () => true,        // a whip-mash never leaves the screen
+        button: (i) => (i === 0 || i === 9) && !gameOverReady(),
+    });
+    Focus.register('turn', {
+        items: () => [[$('playUprightBtn')]],
+        start: () => $('playUprightBtn'),
+    });
+}
+
+function updateVibrationToggle() {
+    const t = document.getElementById('vibrationToggle');
+    const on = Save.data.vibration;
+    t.setAttribute('aria-checked', on ? 'true' : 'false');
+    t.querySelector('.toggle-state').textContent = on ? 'On' : 'Off';
+}
+
+function showBest() {
+    const b = Save.data.best;
+    const el = document.getElementById('titleBest');
+    el.hidden = !(b.score > 0);
+    document.getElementById('titleBestValue').textContent = b.score;
+}
+
+// Keyboard, touch or controller words, whichever was used last.
+function updateHints() {
+    const mode = Input.last === 'gamepad' ? 'pad' : (Input.touchMode ? 'touch' : 'keys');
+    document.body.dataset.hints = mode;
+    const note = document.getElementById('padNote');
+    if (note) note.hidden = !(mode === 'pad' && Pad.connected && !Pad.standard);
+}
+
+// ---------- Report a bug ----------
+function updateReportButtons() {
+    const shown = !!window.gameReport?.shown();
+    for (const id of ['pauseReportBtn', 'settingsReportBtn']) document.getElementById(id).hidden = !shown;
+    document.getElementById('reportShortcutLine').hidden = !shown;
+}
+
+function setupReport() {
+    window.gameReport?.setup({
+        game: 'Snake Style',
+        key: 'snakeStyle',
+        visibility: 'on',
+        state: () => window.__game.state(),
+        pause: () => pauseGame('report'),
+        grab: () => new Promise((r) => game.canvas.toBlob(r, 'image/png')),
+        releaseAll: () => Input.releaseAll(),
+    });
+    const open = () => {
+        if (game.screen === 'game' && game.running) pauseGame('report');
+        window.gameReport?.open();
+    };
+    document.getElementById('pauseReportBtn').addEventListener('click', (e) => { e.stopPropagation(); open(); });
+    document.getElementById('settingsReportBtn').addEventListener('click', (e) => { e.stopPropagation(); open(); });
+    updateReportButtons();
+}
+
+// ---------- Debug hook (read-only unless ?test) ----------
+window.__game = {
+    state: () => ({
+        screen: game.screen,
+        wave: game.wave,
+        frogsLeft: game.enemies.length,
+        score: game.score,
+        best: Save.data.best.score,
+        health: game.player ? game.player.health : null,
+        snake: game.player ? game.player.variant.id : game.selectedSnakeId,
+        player: game.player ? { x: Math.round(game.player.x), y: Math.round(game.player.y), state: game.player.state, onGround: game.player.onGround, inWater: game.player.inWater } : null,
+        paused: game.paused,
+        countdown: game.countdown,
+        dying: game.dyingTicks > 0,
+        touchMode: Input.touchMode,
+        input: Input.last,
+        padId: Pad.id || null,
+        padFamily: Pad.family,
+        focus: Focus.current ? { layer: Focus.current.layer, id: Focus.current.el?.id || null } : null,
+        vibration: Save.data.vibration,
+        rumbles: game.rumbles,
+        muted: AudioEngine.muted,
+    }),
+    frames: () => loop.frameLog,
+    levels: () => 0,     // endless waves
+    goToWave: (n) => {
+        game.startingWave = Math.max(1, n | 0);
+        if (!game.selectedSnakeId) game.selectedSnakeId = Save.data.lastSnake || 'green';
+        startGame();
+    },
+    ticks: () => game.tick,
+    perf: () => {
+        const p = loop.perf, iv = [...p.iv].sort((a, b) => a - b);
+        const avgIv = iv.reduce((a, b) => a + b, 0) / (iv.length || 1);
+        return {
+            avgMs: +(p.sum / (p.n || 1)).toFixed(2), worstMs: +p.worst.toFixed(2), over20: +(100 * p.over / (p.n || 1)).toFixed(2),
+            rafAvg: +avgIv.toFixed(2), rafP95: +(iv[Math.floor(iv.length * 0.95)] || 0).toFixed(2),
+            rafOver20: +(100 * iv.filter(v => v > 20).length / (iv.length || 1)).toFixed(2),
+        };
+    },
+    resetPerf: () => { loop.perf = { n: 0, sum: 0, worst: 0, over: 0, iv: [] }; },
+    input: () => ({ ...input }),
+    audioState: () => ({ context: AudioEngine.ctx ? AudioEngine.ctx.state : 'none', muted: AudioEngine.muted, unlocked: AudioEngine.unlocked,
+        volumes: { ...AudioEngine.volumes }, effects: Object.keys(AudioEngine.buffers).length, music: Music.state() }),
+    view: () => ({ ...view }),
+};
+if (TEST_MODE) {
+    window.__game.seekMusic = (t) => Music.seek(t);
 }
 
 // Initialize when DOM is ready

@@ -2,37 +2,40 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Snake Style">
 
     <!-- SEO Meta Tags -->
     <meta name="description" content="Snake Style - A retro beat 'em up arcade game. Choose your serpent warrior and battle waves of hostile frogs in a swamp adventure. Features pixel art graphics, combo attacks, and character selection.">
     <meta name="keywords" content="snake game, beat em up, retro game, pixel art game, arcade game, browser game, snake vs frogs, swamp game, character selection, single player">
     <meta name="author" content="Sera Galvin & Rich Conlan">
-    <meta name="theme-color" content="#2C5F2D">
+    <meta name="theme-color" content="#1d3a1f">
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://snakestyle.game/">
     <meta property="og:title" content="Snake Style - Retro Beat 'Em Up Arcade Game">
     <meta property="og:description" content="Choose your serpent warrior in this retro pixel art beat 'em up! Battle waves of frogs with roll attacks, whip combos, and swamp platforming.">
-    <meta property="og:image" content="https://snakestyle.game/graphics/logo_title.png">
-    <meta property="og:image:width" content="800">
-    <meta property="og:image:height" content="400">
+    <meta property="og:image" content="social-card.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Jade and Blaze, two pixel-art snakes, beside the Snake Style logo in a green swamp">
     <meta property="og:site_name" content="Snake Style">
 
     <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image">
-    <meta property="twitter:url" content="https://snakestyle.game/">
-    <meta property="twitter:title" content="Snake Style - Retro Beat 'Em Up Arcade Game">
-    <meta property="twitter:description" content="Choose your serpent warrior and battle waves of frogs in this retro arcade adventure.">
-    <meta property="twitter:image" content="https://snakestyle.game/graphics/logo_title.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Snake Style - Retro Beat 'Em Up Arcade Game">
+    <meta name="twitter:description" content="Choose your serpent warrior and battle waves of frogs in this retro arcade adventure.">
+    <meta name="twitter:image" content="social-card.jpg">
+    <meta name="twitter:image:alt" content="Jade and Blaze, two pixel-art snakes, beside the Snake Style logo in a green swamp">
 
     <title>Snake Style - Retro Beat 'Em Up Arcade Game</title>
-    <link rel="canonical" href="https://snakestyle.game/">
-    <link rel="icon" type="image/svg+xml" href="favicon.svg">
-    <link rel="apple-touch-icon" href="graphics/logo_title.png">
+    <link rel="icon" type="image/png" sizes="48x48" href="favicon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
     <link rel="stylesheet" href="style.css">
 
     <!-- Structured Data -->
@@ -46,7 +49,6 @@
       "numberOfPlayers": "1",
       "playMode": "SinglePlayer",
       "genre": ["Beat 'em up", "Arcade", "Action"],
-      "image": "https://snakestyle.game/graphics/logo_title.png",
       "author": {
         "@type": "Person",
         "name": "Sera Galvin & Rich Conlan"
@@ -78,35 +80,71 @@
         }
     })();
     </script>
+    <script src="vendor/report.js"></script>
+
+    <!-- Pixel glyphs (instead of emoji, which look different on every device) -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <defs>
+            <symbol id="g-speaker" viewBox="0 0 16 16"><path d="M2 6h3l4-4h1v12H9l-4-4H2z"/></symbol>
+            <symbol id="g-waves" viewBox="0 0 16 16"><path d="M11 6v4M13.5 4v8" stroke="currentColor" stroke-width="1.6" fill="none"/></symbol>
+            <symbol id="g-x" viewBox="0 0 16 16"><path d="M10 5.5l4.5 5M14.5 5.5l-4.5 5" stroke="currentColor" stroke-width="2" fill="none"/></symbol>
+            <symbol id="g-pause" viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></symbol>
+            <symbol id="g-share" viewBox="0 0 16 16"><path d="M7 1h2v1h1v1h1v1h1v1H9v6H7V5H4V4h1V3h1V2h1zM2 9h2v4h8V9h2v6H2z"/></symbol>
+            <symbol id="g-chev" viewBox="0 0 8 16"><path d="M1 3h2v1h1v1h1v1h1v1h1v2H6v1H5v1H4v1H3v1H1v-2h1v-1h1V9h1V7H3V6H2V5H1z"/></symbol>
+            <symbol id="g-replay" viewBox="0 0 16 16"><path d="M12.6 9.5A5 5 0 1 1 11 4.6" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="M9 1.5h5.5V7z"/></symbol>
+            <symbol id="g-close" viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="3" fill="none"/></symbol>
+            <symbol id="g-full" viewBox="0 0 16 16"><path d="M1 1h5v2H3v3H1zM10 1h5v5h-2V3h-3zM1 10h2v3h3v2H1zM13 10h2v5h-5v-2h3z"/></symbol>
+            <symbol id="g-gear" viewBox="0 0 16 16"><path d="M6.5 1h3v2.2l1.6.7 1.6-1.6 2.1 2.1-1.6 1.6.7 1.6H16v3h-2.2l-.7 1.6 1.6 1.6-2.1 2.1-1.6-1.6-1.6.7V16h-3v-2.2l-1.6-.7-1.6 1.6-2.1-2.1 1.6-1.6-.7-1.6H0v-3h2.2l.7-1.6-1.6-1.6 2.1-2.1 1.6 1.6 1.6-.7zM8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" fill-rule="evenodd"/></symbol>
+            <symbol id="g-bug" viewBox="0 0 16 16"><path d="M6 1h1v1h2V1h1v2h1v1H5V3h1zM4 5h8v1h2v2h-2v1h2v2h-2v1h1v2h-2v-1H9V7H7v6H5v1H3v-2h1v-1H2V9h2V8H2V6h2z"/></symbol>
+        </defs>
+    </svg>
 </head>
 <body>
+    <div id="insetProbe" aria-hidden="true"></div>
     <div id="gameContainer">
         <div id="titleScreen" class="screen active">
             <canvas id="titleCanvas"></canvas>
             <div class="title-overlay">
                 <button id="startBtn" class="game-btn">Start</button>
+                <p id="titleBest" class="title-best" hidden>Best: <span id="titleBestValue">0</span></p>
+                <p class="press-any"><span class="hint-keys">Press Enter to start</span><span class="hint-pad-unseen"> · Press any button on a controller</span></p>
+                <p id="soundHintTitle" class="sound-hint" hidden>Press any key or click once to turn on sound</p>
+                <div class="title-links">
+                    <button id="howToBtn" class="link-btn">How to Play</button>
+                    <button id="titleSettingsBtn" class="link-btn"><svg class="glyph" aria-hidden="true"><use href="#g-gear"/></svg>Settings</button>
+                </div>
             </div>
-            <div id="instructions">
-                <div class="instructions-header">
-                    <h2>How to Play</h2>
-                    <button id="closeInstructions" class="close-instructions-btn" aria-label="Close instructions">✕</button>
-                </div>
-                <div class="instructions-content">
-                <div class="controls-section desktop-only">
-                    <p>Select Jade or Blaze and press Start!</p>
-                    <h3>Desktop Controls</h3>
-                    <p>Arrow keys to move | 0 to roll | 1 to whip</p>
-                </div>
-                <div class="controls-section mobile-only">
-                    <h3>Mobile Controls</h3>
-                    <p>Touch joysticks appear on screen</p>
-                    <p>Tap attack buttons to roll and whip!</p>
-                </div>
-                <div class="tips">
-                    <h3>Tips</h3>
-                    <p>💫 Roll into frogs or whip them!</p>
-                    <p>⚡ Chain attacks for combo bonuses!</p>
-                </div>
+            <div id="instructions" class="modal" role="dialog" aria-modal="true" aria-labelledby="howToHeading">
+                <div class="instructions-box">
+                    <div class="instructions-header">
+                        <h2 id="howToHeading">How to Play</h2>
+                        <button id="closeInstructions" class="close-instructions-btn" aria-label="Close how to play"><svg class="glyph" aria-hidden="true"><use href="#g-close"/></svg></button>
+                    </div>
+                    <div id="instructionsContent" class="instructions-content">
+                        <p>Select Jade or Blaze and press Start!</p>
+                        <div class="controls-section for-keys">
+                            <h3>Keyboard</h3>
+                            <p><span class="keys">← →</span> or <span class="keys">A D</span> move · <span class="keys">↑</span> or <span class="keys">W</span> jump (hold to hop) · <span class="keys">↓</span> or <span class="keys">S</span> drop through a pad</p>
+                            <p><span class="keys">0</span> or <span class="keys">Z</span> roll · <span class="keys">1</span> or <span class="keys">X</span> whip · <span class="keys">P</span> pause · <span class="keys">M</span> sound</p>
+                        </div>
+                        <div class="controls-section for-touch">
+                            <h3>Touch</h3>
+                            <p>Put your left thumb down anywhere on the left side: that's your stick. Push up to jump, down to drop through a pad.</p>
+                            <p>Roll and Whip buttons are bottom right. Hold the speaker for volume.</p>
+                        </div>
+                        <div class="controls-section for-pad">
+                            <h3>Controller</h3>
+                            <p><span data-pad="stick"></span> or <span data-pad="dpad"></span> move · <span data-pad="bottom"></span> jump · <span data-pad="left,r1"></span> roll · <span data-pad="right,r2"></span> whip · <span data-pad="options"></span> pause · <span data-pad="create"></span> sound</p>
+                            <p>Hold <span data-pad="bottom"></span> to hop and use <span data-pad="r1"></span> / <span data-pad="r2"></span> to attack at the same time.</p>
+                            <p id="padNote" class="pad-note" hidden>Controllers work best in Chrome or Edge.</p>
+                        </div>
+                        <div class="tips">
+                            <h3>Tips</h3>
+                            <p><img src="graphics/ui/icon_roll.png" class="tip-icon" alt=""> Roll into frogs or whip them!</p>
+                            <p><img src="graphics/ui_combo_star.png" class="tip-icon" alt=""> Chain attacks for combo bonuses!</p>
+                            <p id="reportShortcutLine" hidden><span class="keys">Ctrl+Shift+F</span> report a bug</p>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -123,7 +161,7 @@
                             <div class="health-bar">
                                 <div id="player-health" class="health-fill"></div>
                             </div>
-                            <div class="combo">Combo: <span id="player-combo">0</span></div>
+                            <div class="combo">Combo: <span id="player-combo">0</span><img id="comboStar" class="combo-star" src="graphics/ui_combo_star.png" alt=""></div>
                         </div>
                     </div>
                 </div>
@@ -131,39 +169,72 @@
                     <div id="waveNumber">Wave 1</div>
                     <div id="enemyCount">Frogs: 0</div>
                 </div>
-                <button id="pauseBtn" class="pause-btn mobile-only" aria-label="Pause game">⏸</button>
+                <div class="hud-buttons">
+                    <button id="fullscreenBtn" class="hud-btn touch-only" aria-label="Full screen"><svg class="glyph" aria-hidden="true"><use href="#g-full"/></svg></button>
+                    <button id="pauseBtn" class="hud-btn pause-btn touch-only" aria-label="Pause game"><svg class="glyph" aria-hidden="true"><use href="#g-pause"/></svg></button>
+                </div>
             </div>
 
             <!-- Pause Overlay -->
-            <div id="pauseOverlay" class="pause-overlay" style="display: none;">
+            <div id="pauseOverlay" class="pause-overlay" style="display: none;" hidden>
                 <div class="pause-content">
                     <h2>PAUSED</h2>
-                    <p class="desktop-only">Press P to Resume</p>
-                    <p class="mobile-only">Tap to Resume</p>
+                    <p class="pause-hint"><span class="hint-keys">Press P to Resume</span><span class="hint-pad">Press <span data-pad="options"></span> to Resume</span></p>
+                    <p id="padLostLine" class="pad-lost" hidden>Controller disconnected</p>
+                    <p id="soundHintPause" class="sound-hint" hidden>Press any key or click once to turn on sound</p>
+                    <div class="pause-buttons">
+                        <button id="resumeBtn" class="game-btn">Resume</button>
+                        <button id="pauseSettingsBtn" class="game-btn secondary-btn"><svg class="glyph" aria-hidden="true"><use href="#g-gear"/></svg>Settings</button>
+                        <button id="pauseReportBtn" class="game-btn secondary-btn" hidden><svg class="glyph" aria-hidden="true"><use href="#g-bug"/></svg>Report a bug</button>
+                        <button id="pauseTitleBtn" class="game-btn secondary-btn">Return to Title</button>
+                    </div>
                 </div>
             </div>
+            <div id="countdown" class="countdown" hidden></div>
 
             <!-- Desktop Controls Reminder -->
             <div id="desktopControls" class="desktop-only">
-                <div class="control-hint">
-                    <span class="keys">Arrow Keys</span> Move
-                    <span class="keys">0</span> Roll
-                    <span class="keys">1</span> Whip
+                <div class="control-hint hint-keys">
+                    <span class="keys">← →</span> Move
+                    <span class="keys">↑</span> Jump
+                    <span class="keys">0 / Z</span> Roll
+                    <span class="keys">1 / X</span> Whip
+                    <span class="keys">P</span> Pause
+                </div>
+                <div class="control-hint hint-pad">
+                    <span data-pad="stick"></span> Move
+                    <span data-pad="bottom"></span> Jump
+                    <span data-pad="left,r1"></span> Roll
+                    <span data-pad="right,r2"></span> Whip
+                    <span data-pad="options"></span> Pause
                 </div>
             </div>
 
-            <!-- Mobile Touch Controls -->
-            <div id="mobileControls" class="mobile-only">
-                <div class="joystick-container" id="joystick1">
-                    <div class="joystick-base">
-                        <div class="joystick-stick"></div>
-                    </div>
-                    <div class="joystick-label">Move</div>
-                </div>
+            <!-- Touch controls: a floating stick on the left, Roll and Whip bottom right -->
+            <div id="mobileControls" class="touch-only">
+                <div id="stickArea" aria-hidden="true"></div>
+                <div id="stickHint" aria-hidden="true"></div>
+                <div id="stickBase" aria-hidden="true"><div id="stickKnob"></div></div>
                 <div class="action-buttons" id="actions1">
-                    <button class="action-btn roll-btn">Roll</button>
-                    <button class="action-btn whip-btn">Whip</button>
+                    <button class="action-btn roll-btn" data-action="roll" aria-label="Roll">
+                        <img class="icon-jade" src="graphics/ui/icon_roll.png" alt=""><img class="icon-blaze" src="graphics/ui/icon_roll_blaze.png" alt="">
+                        <span>Roll</span>
+                    </button>
+                    <button class="action-btn whip-btn" data-action="whip" aria-label="Whip">
+                        <img class="icon-jade" src="graphics/ui/icon_whip.png" alt=""><img class="icon-blaze" src="graphics/ui/icon_whip_blaze.png" alt="">
+                        <span>Whip</span>
+                    </button>
                 </div>
+            </div>
+        </div>
+
+        <!-- Phones held upright during play -->
+        <div id="turnOverlay" class="turn-overlay" hidden>
+            <div class="turn-box">
+                <img src="graphics/ui/turn_phone.png" alt="" class="turn-pic">
+                <p class="turn-main">Turn your phone<br>sideways to play</p>
+                <p class="turn-sub">Rotation lock on?<br>Turn it off in Control Center.</p>
+                <button id="playUprightBtn" class="link-btn">Play upright anyway</button>
             </div>
         </div>
 
@@ -177,14 +248,17 @@
                     <div class="game-over-scores-center">
                         <p id="finalScore">Score: <span id="finalScoreValue">0</span></p>
                         <p id="finalWave">Waves Completed: <span id="finalWaveValue">0</span></p>
+                        <p id="finalBest">Best: <span id="bestValue">0</span> <span id="newBest" class="new-best" hidden>New best!</span></p>
                     </div>
                     <div class="game-over-spacer"></div>
                 </div>
                 <div id="frogCounts" class="frog-counts">
                     <div class="frog-counts-header">
-                        <button id="paradeSpeedBtn" class="parade-control-btn" title="Cycle parade speed">❯</button>
+                        <button id="paradeSpeedBtn" class="parade-control-btn" data-speed="1" aria-label="Parade speed 1x" title="Cycle parade speed">
+                            <svg class="chev c1" viewBox="0 0 8 16" aria-hidden="true"><use href="#g-chev"/></svg><svg class="chev c2" viewBox="0 0 8 16" aria-hidden="true"><use href="#g-chev"/></svg><svg class="chev c3" viewBox="0 0 8 16" aria-hidden="true"><use href="#g-chev"/></svg>
+                        </button>
                         <h3><span id="totalFrogs">0</span> Frogs Defeated</h3>
-                        <button id="paradeReplayBtn" class="parade-control-btn" title="Replay parade">↻</button>
+                        <button id="paradeReplayBtn" class="parade-control-btn" aria-label="Replay parade" title="Replay parade"><svg class="glyph" aria-hidden="true"><use href="#g-replay"/></svg></button>
                     </div>
                     <div class="frog-count-grid">
                         <div class="frog-count-item">
@@ -206,28 +280,29 @@
                     </div>
                 </div>
                 <div class="game-over-buttons">
-                    <button id="shareBtn" class="game-btn share-btn" title="Copy shareable link">📤 Share</button>
-                    <button id="restartBtn" class="game-btn">Play Again</button>
+                    <button id="shareBtn" class="game-btn share-btn" title="Copy shareable link"><svg class="glyph" aria-hidden="true"><use href="#g-share"/></svg>Share</button>
                     <button id="titleBtn" class="game-btn secondary-btn">Return to Title</button>
+                    <button id="restartBtn" class="game-btn">Play Again</button>
                 </div>
-                <div id="shareFeedback" class="share-feedback" style="display: none;">Link Copied!</div>
+                <div id="shareFeedback" class="share-feedback" hidden>Link Copied!</div>
+                <input id="shareLink" class="share-link" type="text" readonly aria-label="Link to your result" hidden>
             </div>
             <canvas id="paradeCanvas"></canvas>
         </div>
     </div>
 
-    <div id="version">v0.6.5</div>
+    <div id="version">v0.7.0</div>
 
     <!-- Audio Toggle Button -->
-    <button id="audioToggle" class="audio-toggle" aria-label="Toggle audio">
-        <span class="audio-icon muted">🔇</span>
-        <span class="audio-icon unmuted">🔊</span>
+    <button id="audioToggle" class="audio-toggle" aria-label="Sound is off. Turn sound on">
+        <svg class="glyph audio-icon muted" aria-hidden="true"><use href="#g-speaker"/><use href="#g-x"/></svg>
+        <svg class="glyph audio-icon unmuted" aria-hidden="true"><use href="#g-speaker"/><use href="#g-waves"/></svg>
         <span class="audio-tooltip">Right-click for audio options</span>
     </button>
 
-    <!-- Volume Control Menu -->
-    <div id="volumeMenu" class="volume-menu">
-        <div class="volume-menu-header">Volume Controls</div>
+    <!-- Settings (volume) -->
+    <div id="volumeMenu" class="volume-menu" role="dialog" aria-modal="true" aria-label="Settings" aria-hidden="true">
+        <div class="volume-menu-header">Settings</div>
         <div class="volume-control">
             <label for="overallVolume">Overall: <span id="overallValue">60</span>%</label>
             <input type="range" id="overallVolume" min="0" max="100" value="60">
@@ -240,17 +315,26 @@
             <label for="sfxVolume">Sound FX: <span id="sfxValue">100</span>%</label>
             <input type="range" id="sfxVolume" min="0" max="100" value="100">
         </div>
+        <button id="vibrationToggle" class="toggle-btn" role="switch" aria-checked="true">Vibration: <span class="toggle-state">On</span></button>
+        <button id="settingsReportBtn" class="game-btn secondary-btn small-btn" hidden><svg class="glyph" aria-hidden="true"><use href="#g-bug"/></svg>Report a bug</button>
+        <button id="settingsCloseBtn" class="game-btn small-btn">Close</button>
     </div>
 
-    <!-- Audio Elements -->
-    <audio id="titleMusic" loop>
-        <source src="audio/title-screen-music-slither-and-slide-suno-v5.mp3" type="audio/mpeg">
-    </audio>
-    <audio id="bgMusic" loop>
-        <source src="audio/background-music-slither-and-slide-suno-v5.mp3" type="audio/mpeg">
-    </audio>
-
     <script src="config.js"></script>
+    <script src="save.js"></script>
+    <script src="audio.js"></script>
+    <script src="input.js"></script>
     <script src="game.js"></script>
+    <script>
+    (function () {
+        const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+        if ('serviceWorker' in navigator && (!local || new URLSearchParams(location.search).has('sw'))) {
+            navigator.serviceWorker.register('sw.js');
+        }
+    })();
+    </script>
+    <script type="module" src="vendor/gh-feedback.js"></script>
+    <gh-feedback id="report" trigger="none" repo="" template="bug.yml"
+      heading="Report a bug" types="bug,feature" theme="dark" color="#f2d33a"></gh-feedback>
 </body>
 </html>

@@ -31,6 +31,22 @@ const CONFIG = {
     MAX_FROGS_PER_WAVE: 2000,
     WAVE_FROG_FALLBACK_BASE: 1000,      // Base count for waves beyond table
     WAVE_FROG_FALLBACK_INCREMENT: 250,  // Additional frogs per wave beyond table
+
+    // Fixed timestep: the game was tuned at one update per frame at 60 Hz
+    TICK_MS: 1000 / 60,
+    MAX_TICKS_PER_FRAME: 5,
+    WAVE_BREATHER_TICKS: 120,   // 2 s between waves
+    DEATH_DELAY_TICKS: 60,      // 1 s before the game-over screen
+    SPAWN_SAFE_BAND: 100,       // frogs don't drop within this many px of the snake's centre
+
+    // Music loop points (seconds in each file): the intro plays once, then
+    // bodyStart..bodyEnd loops with a short crossfade; the outro never plays.
+    MUSIC: {
+        title: { src: 'audio/title-screen-music-slither-and-slide-suno-v5.mp3', trim: 0.6, bodyStart: 62.613, bodyEnd: 124.756 },
+        game:  { src: 'audio/background-music-slither-and-slide-suno-v5.mp3',  trim: 0.5, bodyStart: 67.628, bodyEnd: 131.628 },
+        crossfade: 0.2,
+        prepareAhead: 3.0,
+    },
 };
 
 // Frog type configuration - centralizes all type-specific properties

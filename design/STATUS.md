@@ -71,12 +71,6 @@ https://claude.ai/artifact/6WvSHWnyusdMWQWUR3sM6J (slug 2cab3196-5508-4464-998e-
 
 ## Where things stand
 
-Plan only: stopped after the reviewed, shared design. Spent $0 of $20. Next: `/gamegen --continue` builds it.
-
-Open questions for the person (also on the shared page):
-- ~~Title music under the parade~~: decided, yes (request 4).
-- The floating stick's circle can sit over the leftmost pad while the thumb is down (it fades when the snake is under it); fallback is an outline-only smaller stick.
-
-Already made (in `.gamegen/candidates/`, $0): touch icons for Jade and Blaze, app icon, turn-phone picture. Playwright is installed in `.gamegen/tools/` (git-ignored) with capture scripts.
+Request 17 (2026-11-21): building. Design updated for controller + Report a bug (commit f39e568, images shrunk 21 → 2 MB). Running: sound effects (13, ≤$6), music loop points + 128 kbps re-encode, and the build (milestones 1–5). Spent so far: $0 (sounds pending) of $30.
 
 Notes for the build: `package.json` start script must serve `game/`; tidy the turn-phone arrow head.
