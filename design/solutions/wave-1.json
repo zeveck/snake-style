@@ -4,6 +4,30 @@
   "replay": "playwright-cli -s=<session> open http://127.0.0.1:<port>/ ; press Enter ; playwright-cli -s=<session> run-code --filename=tools/bot-keys.js",
   "pass": "returns log 'reached wave 2' (state().wave === 2)",
   "recorded": [
-    { "date": "2026-11-22", "size": "1280x720", "secs": 6.8, "result": "reached wave 2", "health_left": 73 }
+    {
+      "date": "2026-11-22",
+      "size": "1280x720",
+      "secs": 6.8,
+      "result": "reached wave 2",
+      "health_left": 73
+    },
+    {
+      "date": "2026-11-22",
+      "size": "852x393 touch (tools/bot-touch.js)",
+      "secs": 7.4,
+      "result": "reached wave 2"
+    }
+  ],
+  "also": [
+    {
+      "what": "waves 2-3 (100 + 150 frogs) under ?test&god=1&wave=2, real keys",
+      "secs": 52.3,
+      "result": "reached wave 4"
+    },
+    {
+      "what": "?multiwave=3: wave 1, then waves 2-3 together (250 frogs), real keys, god",
+      "secs": 37.1,
+      "result": "reached wave 4"
+    }
   ]
 }
