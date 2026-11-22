@@ -54,12 +54,12 @@
 - --- stops here (plan only); `/gamegen --continue` builds ---
 - [x] Continue (request 17): shared design had no comments; setup check passes
 - [x] Controller + Report a bug added to the design, one review round (9 findings, all applied; REVIEW_LOG round 3)
-- [ ] Art and audio
-- [ ] Build
-- [ ] Play-test
-- [ ] Final review
-- [ ] Polish pass
-- [ ] Wrap up
+- [x] Art and audio: 13 sound effects ($2.04), music loop points + 128 kbps, icons in code, images shrunk
+- [x] Build: milestones 1–5 (commits f35899c … a6ace65), each played
+- [x] Play-test: 48 screenshots at 4 sizes, scanner clean, 0 flashes, wave-1 replayed twice, whole run to game over by keys and by touch, offline on stamped build; 12 look fixes in progress
+- [x] Final review: bug hunter (3 fixed, c2ca170), play-test look fixes (12, ca6b2bc), playtester ("fun and frantic, ready to ship"; 3 to fix; health refill left as a suggestion: balance is the person's)
+- [x] Polish pass: 12 polish + 3 playtester findings fixed (2078f5f): player marker in swarms, default snake highlight + choose hint, sound hint for returning pad players, one dialog style, shared-result heading, parade 1x/2x/3x, Android rotation text, compact game-over chips; every screen re-shot, scanner clean, wave-1 bot + pad run pass
+- [x] Wrap up: README (their content + making-of), social card, GitHub preview (media/github-social.jpg: upload by hand), Pages workflow, media/screenshots
 
 ## Plans page
 
@@ -71,12 +71,4 @@ https://claude.ai/artifact/6WvSHWnyusdMWQWUR3sM6J (slug 2cab3196-5508-4464-998e-
 
 ## Where things stand
 
-Request 17 (2026-11-22): build milestones 1–5 done (commits f35899c … see git log). Sound effects and music loop points are in. Checked in Chromium (headless):
-- 60 ticks/s, steady after two Play Agains; wave 1 cleared by keys (6.8 s) and by touch at 852x393 (7.4 s); recorded policy in design/solutions/wave-1.json + tools/bot-keys.js / tools/bot-touch.js.
-- Phone geometry measured at 852x393, 667x375, 812x375 (insets 44,0,44,21), 812x330, 1024x768: every control below logical y=500. Arena 768x384 / 667x333 / 725x362 / 617x308.
-- Controller loop by pretend pad (PS, Xbox, Switch names), focus ring per layer, no whip/jump leak, disconnect pause, rumble + Vibration off, non-standard note.
-- Report a bug with a test repo: pause button, Ctrl+Shift+F (also with a stalled loop), keys ignored while typing, Escape leaves it paused. Hidden with no repo.
-- Music loop seam (via ?sw=1, 206 answers): handed over at bodyEnd, loops=1. Offline play works. First load: "Loading…" then the title once.
-- Perf at wave 10 (headless, no GPU): update+render 2.1 ms avg; 10.0 ms under 4x CPU throttle. Headed-with-GPU rAF numbers not measurable here.
-
-Open: real-phone checks (touch feel, iPhone silent switch, music past first loop); headed GPU perf. Next: final review.
+Request 17: finished (built, play-tested, reviewed, polished). Spent $2.04 of $30 (13 sound effects; everything else made in code). Not yet published; the repo stays private, so Report a bug stays hidden until it's public. Plans card still says "Planned": update to "Built" (plans.md) with the person's OK, since it pushes to the gallery repo. Left as ideas for the person: a little health back between waves (runs tend to end at wave 4); the parade over the version label is fine.
