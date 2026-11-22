@@ -78,4 +78,4 @@ https://claude.ai/artifact/6WvSHWnyusdMWQWUR3sM6J (slug 2cab3196-5508-4464-998e-
 
 ## Where things stand
 
-Request 19 (--fix #1 #2): done, not yet published. #1 whip crack (254f1bf); #2 healing between waves (half of the wave's loss, top up to full at 90+, green "+N", chime). Checked: heal amounts by test hooks (79→100 +21, 78→89 +11, 40→70, none, multiwave batch, death), sounds fire in play, wave-1 bot replay, a whole run with real keys to game over, Play Again resets. Issues close when pushed (/gamegen --publish). Spent $2.64 of $30. Next (request 20): art sheet, then publish.
+Published again (requests 20–21): https://snakestyle.synapticnoise.com/ now has the whip crack (#1) and healing between waves (#2); both issues closed by the push. Art sheet: https://synapticnoise.com/plans/snake-style/art/ (built from `.gamegen/art-sheet/manifest.json`, pictures and sounds linked from the live game; gallery commit dc1782c), linked as "Art" on the plans card. Spent $2.64 of $30. Open issues: #3 drops and power-ups, #4 graphic polish (swim wiggle; Jade's cobra look).
