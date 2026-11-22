@@ -86,4 +86,4 @@ https://claude.ai/artifact/6WvSHWnyusdMWQWUR3sM6J (slug 2cab3196-5508-4464-998e-
 
 ## Where things stand
 
-Request 26: Jade's jumping and idle bellies recoloured to gold (art only, $0); checked on title, in play, mid-jump, game over, social card; publishing. Spent $4.18 of $30.
+Request 26 published: Jade's jumping and idle bellies are gold, live at https://snakestyle.synapticnoise.com/ (checked: new sprites served, game starts, no errors). The art sheet and plans card pick them up from the live game. Spent $4.18 of $30. No open issues.
