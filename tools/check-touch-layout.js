@@ -14,7 +14,7 @@ async page => {
     const v = __game.view();
     const y500 = v.top + 500 * v.scale;
     const arena = { left: v.left, right: v.left + v.cssW };
-    const ctrls = ['.roll-btn', '.whip-btn', '#stickHint'].map(s => document.querySelector(s));
+    const ctrls = ['.special-btn', '.roll-btn', '.whip-btn', '#stickHint'].map(s => document.querySelector(s));
     const res = ctrls.map(el => {
       const b = el.getBoundingClientRect();
       const ok = b.top >= y500 || b.right <= arena.left || b.left >= arena.right;

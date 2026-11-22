@@ -1,14 +1,14 @@
 // input.js - keyboard, touch and controller, merged into one `input` object
 // once per game tick; plus the controller's focus ring for menus.
 
-const input = { x: 0, y: 0, roll: false, whip: false, jumpPressed: false };
+const input = { x: 0, y: 0, roll: false, whip: false, jumpPressed: false, specialPressed: false };
 
 const Input = {
     last: 'keyboard',          // 'keyboard' | 'touch' | 'gamepad': whatever was touched last
     touchMode: false,          // touch controls shown
-    kb: { held: {}, pressed: { jump: false, roll: false, whip: false, down: false } },
-    touch: { x: 0, y: 0, roll: false, whip: false, jumpArmed: true,
-        pressed: { jump: false, roll: false, whip: false, down: false, air: false } },
+    kb: { held: {}, pressed: { jump: false, roll: false, whip: false, down: false, special: false } },
+    touch: { x: 0, y: 0, roll: false, whip: false, special: false, jumpArmed: true,
+        pressed: { jump: false, roll: false, whip: false, down: false, air: false, special: false } },
     pad: null,                 // set by Pad
     listeners: new Set(),
 
@@ -51,6 +51,8 @@ const Input = {
         input.whip = !!(k.whip || kp.whip || t.whip || tp.whip || p.whip);
         // A fresh jump press this tick (the double jump): key, re-armed stick, pad edge.
         input.jumpPressed = !!(kp.jump || tp.air || p.jumpPressed);
+        // The special fires on a fresh press only (C / 2, its touch button, △ / Y).
+        input.specialPressed = !!(kp.special || tp.special || p.specialPressed);
 
         for (const key in kp) kp[key] = false;
         for (const key in tp) tp[key] = false;
@@ -63,7 +65,7 @@ const Input = {
         for (const key in this.kb.pressed) this.kb.pressed[key] = false;
         Touch.releaseAll();
         Pad.blockHeld();
-        input.x = 0; input.y = 0; input.roll = false; input.whip = false; input.jumpPressed = false;
+        input.x = 0; input.y = 0; input.roll = false; input.whip = false; input.jumpPressed = false; input.specialPressed = false;
     },
 
     // Play starting or resuming: nothing pressed in a menu leaks into play.
@@ -82,8 +84,9 @@ const KEYMAP = {
     ArrowDown: 'down', KeyS: 'down',
     Digit0: 'roll', Numpad0: 'roll', KeyZ: 'roll', KeyJ: 'roll',
     Digit1: 'whip', Numpad1: 'whip', KeyX: 'whip', KeyK: 'whip',
+    KeyC: 'special', Digit2: 'special', Numpad2: 'special',
 };
-const PRESS_OF = { up: 'jump', down: 'down', roll: 'roll', whip: 'whip' };
+const PRESS_OF = { up: 'jump', down: 'down', roll: 'roll', whip: 'whip', special: 'special' };
 
 function keyAction(e) {
     if (KEYMAP[e.code]) return KEYMAP[e.code];
@@ -91,6 +94,7 @@ function keyAction(e) {
     const k = (e.key || '').toLowerCase();
     if (k === '0') return 'roll';
     if (k === '1') return 'whip';
+    if (k === '2' || k === 'c') return 'special';
     return null;
 }
 
@@ -205,6 +209,7 @@ const Touch = {
         this.buttons = {};
         Input.touch.roll = false;
         Input.touch.whip = false;
+        Input.touch.special = false;
         document.querySelectorAll('.action-btn.pressed').forEach(b => b.classList.remove('pressed'));
     },
 };
@@ -221,7 +226,7 @@ const Pad = {
     prev: [],
     held: [],
     blocked: new Set(),
-    gameEdges: { jump: false, roll: false, whip: false, down: false },
+    gameEdges: { jump: false, roll: false, whip: false, down: false, special: false },
     menu: { up: 0, down: 0, left: 0, right: 0 },   // repeat timers (ms held)
     stickX: 0, stickY: 0,
 
@@ -331,6 +336,7 @@ const Pad = {
                 if (i === 13) this.gameEdges.down = true;
                 if (i === 2 || i === 5) this.gameEdges.roll = true;
                 if (i === 1 || i === 7) this.gameEdges.whip = true;
+                if (i === 3) this.gameEdges.special = true;
                 if (i === 9) { this.blocked.add(9); Game.togglePause?.('pad'); }
                 if (i === 8) { this.blocked.add(8); Game.toggleMute?.('pad'); }
             }
@@ -356,6 +362,7 @@ const Pad = {
             down: !!(h[13] || stickDown || e.down),
             roll: !!(h[2] || h[5] || e.roll),
             whip: !!(h[1] || h[7] || e.whip),
+            specialPressed: !!e.special,
         };
     },
 

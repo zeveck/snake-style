@@ -137,6 +137,7 @@
                                 <span class="ctl-k"><span class="keys">↓</span> or <span class="keys">S</span></span><span class="ctl-a">drop through a pad</span>
                                 <span class="ctl-k"><span class="keys">0</span> or <span class="keys">Z</span></span><span class="ctl-a">roll</span>
                                 <span class="ctl-k"><span class="keys">1</span> or <span class="keys">X</span></span><span class="ctl-a">whip</span>
+                                <span class="ctl-k"><span class="keys">C</span> or <span class="keys">2</span></span><span class="ctl-a"><span class="sp-name"><span class="for-jade">venom spit</span><span class="for-blaze">rattle</span></span></span>
                                 <span class="ctl-k"><span class="keys">P</span></span><span class="ctl-a">pause</span>
                                 <span class="ctl-k"><span class="keys">M</span></span><span class="ctl-a">sound</span>
                             </div>
@@ -147,7 +148,7 @@
                                 <span class="ctl-k">Thumb down, left side</span><span class="ctl-a">your stick</span>
                                 <span class="ctl-k">Push up</span><span class="ctl-a">jump</span>
                                 <span class="ctl-k">Push down</span><span class="ctl-a">drop through a pad</span>
-                                <span class="ctl-k">Bottom-right buttons</span><span class="ctl-a">roll, whip</span>
+                                <span class="ctl-k">Bottom-right buttons</span><span class="ctl-a"><span class="sp-name"><span class="for-jade">venom spit</span><span class="for-blaze">rattle</span></span>, roll, whip</span>
                                 <span class="ctl-k">Hold the speaker</span><span class="ctl-a">volume</span>
                             </div>
                         </div>
@@ -158,6 +159,7 @@
                                 <span class="ctl-k"><span data-pad="bottom"></span></span><span class="ctl-a">jump (hold to hop)</span>
                                 <span class="ctl-k"><span data-pad="left,r1"></span></span><span class="ctl-a">roll</span>
                                 <span class="ctl-k"><span data-pad="right,r2"></span></span><span class="ctl-a">whip</span>
+                                <span class="ctl-k"><span data-pad="top"></span></span><span class="ctl-a"><span class="sp-name"><span class="for-jade">venom spit</span><span class="for-blaze">rattle</span></span></span>
                                 <span class="ctl-k"><span data-pad="options"></span></span><span class="ctl-a">pause</span>
                                 <span class="ctl-k"><span data-pad="create"></span></span><span class="ctl-a">sound</span>
                                 <span class="ctl-k"><span data-pad="r1"></span> / <span data-pad="r2"></span></span><span class="ctl-a">attack while hopping</span>
@@ -170,6 +172,8 @@
                             <p><img src="graphics/ui_combo_star.png" class="tip-icon" alt=""> Chain attacks for combo bonuses!</p>
                             <p><span class="tip-heal" aria-hidden="true">+</span> Clear a wave to win back half the health it cost!</p>
                             <p><img src="graphics/ui/heart.png" class="tip-icon" alt=""> Grab hearts; the gold frog drops a power-up!</p>
+                            <p class="for-jade-tip"><img src="graphics/ui/icon_venom.png" class="tip-icon" alt=""> Venom slows frogs and their bites!</p>
+                            <p class="for-blaze-tip"><img src="graphics/ui/icon_rattle.png" class="tip-icon" alt=""> Rattle scares frogs away!</p>
                             <p id="reportShortcutLine" hidden><span class="keys">Ctrl+Shift+F</span> report a bug</p>
                         </div>
                     </div>
@@ -191,9 +195,15 @@
                             </div>
                             <div class="combo">Combo: <span id="player-combo">0</span><img id="comboStar" class="combo-star" src="graphics/ui_combo_star.png" alt=""></div>
                         </div>
-                        <div id="powerChip" class="power-chip" hidden>
-                            <span class="pc-ring"><img id="powerIcon" class="pc-icon" src="graphics/ui/pw_longroll.png" alt=""></span>
-                            <span id="powerName" class="pc-name">Long roll</span>
+                        <div class="hud-chips">
+                            <div id="specialChip" class="special-chip" data-special="venom" aria-label="Venom">
+                                <span class="sc-ring"><img class="sc-icon icon-jade" src="graphics/ui/icon_venom.png" alt=""><img class="sc-icon icon-blaze" src="graphics/ui/icon_rattle.png" alt=""></span>
+                                <span class="sc-key"><span class="hint-keys">C</span><span class="hint-pad" data-pad="top"></span></span>
+                            </div>
+                            <div id="powerChip" class="power-chip" hidden>
+                                <span class="pc-ring"><img id="powerIcon" class="pc-icon" src="graphics/ui/pw_longroll.png" alt=""></span>
+                                <span id="powerName" class="pc-name">Long roll</span>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -232,6 +242,7 @@
                     <span class="hint-pair"><span class="keys">↑</span> Jump</span>
                     <span class="hint-pair"><span class="keys">0 / Z</span> Roll</span>
                     <span class="hint-pair"><span class="keys">1 / X</span> Whip</span>
+                    <span class="hint-pair"><span class="keys"><span class="k-full">C / 2</span><span class="k-short">C</span></span> <span class="sp-name"><span class="for-jade">Venom</span><span class="for-blaze">Rattle</span></span></span>
                     <span class="hint-pair"><span class="keys">P</span> Pause</span>
                 </div>
                 <div class="control-hint hint-pad">
@@ -239,6 +250,7 @@
                     <span class="hint-pair"><span data-pad="bottom"></span> Jump</span>
                     <span class="hint-pair"><span data-pad="left,r1"></span> Roll</span>
                     <span class="hint-pair"><span data-pad="right,r2"></span> Whip</span>
+                    <span class="hint-pair"><span data-pad="top"></span> <span class="sp-name"><span class="for-jade">Venom</span><span class="for-blaze">Rattle</span></span></span>
                     <span class="hint-pair"><span data-pad="options"></span> Pause</span>
                 </div>
             </div>
@@ -249,6 +261,10 @@
                 <div id="stickHint" aria-hidden="true"></div>
                 <div id="stickBase" aria-hidden="true"><div id="stickKnob"></div></div>
                 <div class="action-buttons" id="actions1">
+                    <button id="specialBtn" class="action-btn special-btn" data-action="special" data-special="venom" aria-label="Venom">
+                        <img class="icon-jade" src="graphics/ui/icon_venom.png" alt=""><img class="icon-blaze" src="graphics/ui/icon_rattle.png" alt="">
+                        <span><span class="sp-name"><span class="for-jade">Venom</span><span class="for-blaze">Rattle</span></span></span>
+                    </button>
                     <button class="action-btn roll-btn" data-action="roll" aria-label="Roll">
                         <img class="icon-jade" src="graphics/ui/icon_roll.png" alt=""><img class="icon-blaze" src="graphics/ui/icon_roll_blaze.png" alt="">
                         <span>Roll</span>

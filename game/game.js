@@ -5,6 +5,20 @@ const TEST_MODE = PARAMS.has('test');
 const GOD_MODE = TEST_MODE && PARAMS.get('god') === '1';
 const REDUCE_MOTION = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 
+// ?seed=N (test only): Math.random is seeded at the start of each run, so spawns
+// and frog AI repeat. Drawing and sound keep their own unseeded random numbers.
+window.rawRandom = Math.random.bind(Math);
+const SEED = TEST_MODE && PARAMS.has('seed') && !isNaN(parseInt(PARAMS.get('seed'))) ? (parseInt(PARAMS.get('seed')) >>> 0) : null;
+function mulberry32(a) {
+    return function () {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+function seedRandom() { if (SEED !== null) Math.random = mulberry32(SEED); }
+
 // Helper: Get snake sprite name based on state
 function getSnakeSpriteName(spritePrefix, state, inWater, onGround) {
     if (state === 'rolling') return `${spritePrefix}_rolling`;
@@ -78,6 +92,7 @@ const assets = {
     hues: {},      // pre-baked poison dart frog colours: 'idle' / 'jumping' -> [12 canvases]
     hueBanned: new Set(),  // baked hues too close to gold (rerolled, so no ordinary frog looks gold)
     gold: {},      // gold frog tint per sprite name ('frog_small_idle' -> canvas)
+    venom: {},     // envenomed (purple) copy of every frog sprite, by sprite-cache key
 
     // Define all image paths
     manifest: {
@@ -218,6 +233,53 @@ const assets = {
             }
         }
         this.bakeGold();
+        this.bakeVenom();
+    },
+
+    // Envenomed frogs (issue #5): a purple-tinted copy of every frog key (normal,
+    // gold and the 12 poison hues, both poses), baked once; no ctx.filter.
+    bakeVenom() {
+        const ramp = [[0, [26, 6, 34]], [0.35, [92, 28, 128]], [0.65, [160, 84, 210]], [1, [236, 200, 255]]];
+        const at = (l) => {
+            for (let i = 1; i < ramp.length; i++) {
+                if (l <= ramp[i][0]) {
+                    const [l0, c0] = ramp[i - 1], [l1, c1] = ramp[i];
+                    const t = (l - l0) / (l1 - l0);
+                    return [0, 1, 2].map(k => c0[k] + (c1[k] - c0[k]) * t);
+                }
+            }
+            return ramp[ramp.length - 1][1];
+        };
+        const tint = (src) => {
+            const c = document.createElement('canvas');
+            c.width = src.naturalWidth || src.width;
+            c.height = src.naturalHeight || src.height;
+            if (!c.width || !c.height) return null;
+            const x = c.getContext('2d', { willReadFrequently: true });
+            x.drawImage(src, 0, 0);
+            const d = x.getImageData(0, 0, c.width, c.height);
+            const p = d.data;
+            for (let i = 0; i < p.length; i += 4) {
+                if (p[i + 3] === 0) continue;
+                const l = Math.min(1, (0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2]) / 255 * 1.15);
+                const [r, g, b] = at(l);
+                // Mostly the purple ramp, a little of the frog's own colour
+                p[i] = r * 0.75 + p[i] * 0.25; p[i + 1] = g * 0.75 + p[i + 1] * 0.25; p[i + 2] = b * 0.75 + p[i + 2] * 0.25;
+            }
+            x.putImageData(d, 0, 0);
+            return c;
+        };
+        for (const t of Object.values(FROG_TYPES)) {
+            for (const pose of ['idle', 'jumping']) {
+                const name = `frog_${t.spriteSuffix}_${pose}`;
+                const img = this.images[name];
+                if (img && img.complete && img.naturalWidth) { const c = tint(img); if (c) this.venom[name] = c; }
+                if (this.gold[name]) { const c = tint(this.gold[name]); if (c) this.venom[`gold|${name}`] = c; }
+            }
+        }
+        for (const pose of ['idle', 'jumping']) {
+            (this.hues[pose] || []).forEach((h, i) => { const c = tint(h); if (c) this.venom[`pd${pose === 'jumping' ? 'j' : 'i'}${i}`] = c; });
+        }
     },
 
     // The gold frog: every frog type and pose recoloured by brightness onto a
@@ -381,7 +443,17 @@ const game = {
     goldAlive: 0,
     megaRing: 0,               // ticks left on the Mega whip ring
     airJumps: 0,               // double jumps used this run (test hook)
+    // Special moves (issue #5)
+    special: null,             // { id: 'venom' | 'rattle', cd, buffer, lastNotYet, uses, notYet }
+    spit: null,                // the venom droplet fan in flight
+    rattleRing: 0,             // ticks left on the rattle's ring
+    rattleAt: null,            // where the ring is centred
+    drips: [],                 // venom drips under envenomed frogs
+    totalDamage: 0,            // damage taken this run (balance runs)
+    waveSpecials: 0,           // specials used this wave
+    runLog: [],                // per wave: { wave, damage, specials }
 };
+let frogSeq = 0;
 
 // Entity Classes
 class Entity {
@@ -508,6 +580,22 @@ function drawSwimWiggle(ctx, sprite, x, y, w, h) {
     }
 }
 
+// Blaze's rattle: the idle pose with the right end of the sprite (the raised
+// rattle tail, before any flip) shaking fast in thin vertical slices.
+function drawTailRattle(ctx, sprite, x, y, w, h, ticksLeft) {
+    const from = 0.7;                                // tail starts at 70% of the width
+    const sw0 = sprite.width * from, dw0 = w * from;
+    ctx.drawImage(sprite, 0, 0, sw0, sprite.height, x, y, dw0 + 0.5, h);
+    const N = 6, sw = (sprite.width - sw0) / N, dw = (w - dw0) / N;
+    const amp = REDUCE_MOTION.matches ? 0 : 2.2 * Math.min(1, ticksLeft / 8);
+    for (let i = 0; i < N; i++) {
+        const k = (i + 1) / N;
+        const dy = (ticksLeft % 4 < 2 ? 1 : -1) * amp * k;
+        const dx = (ticksLeft % 4 < 2 ? 0.6 : -0.6) * amp * k;
+        ctx.drawImage(sprite, sw0 + i * sw, 0, sw + 0.5, sprite.height, x + dw0 + i * dw + dx, y + dy, dw + 0.6, h);
+    }
+}
+
 class Snake extends Entity {
     constructor(x, y, variant) {
         super(x, y, 50, 40);
@@ -536,6 +624,8 @@ class Snake extends Entity {
         this.started = false;   // no splash / land sound for the drop-in at the start
         this.airJumpUsed = false;
         this.airborneAtStart = false;
+        this.spitTicks = 0;     // Jade's mouth-open pose after a spit
+        this.rattleTicks = 0;   // Blaze's tail shake after a rattle
     }
 
     update() {
@@ -580,6 +670,8 @@ class Snake extends Entity {
         if (this.whipTimer > 0) this.whipTimer--;
         if (this.whipCooldown > 0) this.whipCooldown--;
         if (this.invulnerable > 0) this.invulnerable--;
+        if (this.spitTicks > 0) this.spitTicks--;
+        if (this.rattleTicks > 0) this.rattleTicks--;
         if (this.comboTimer > 0) {
             this.comboTimer--;
         } else if (this.combo > 0) {
@@ -597,6 +689,9 @@ class Snake extends Entity {
         } else {
             this.handleNormalMovement(playerInput);
         }
+
+        // Special move (issue #5): cooldown, the press buffer, and firing from idle
+        updateSpecial(this, playerInput);
 
         // Roll attack
         if (playerInput.roll && this.rollCooldown === 0 && this.state === 'idle') {
@@ -774,6 +869,7 @@ class Snake extends Entity {
         }
 
         game.waveDamage += Math.min(damage, this.health);
+        game.totalDamage += Math.min(damage, this.health);
         this.health -= damage;
         this.invulnerable = 60;
         AudioEngine.play('hurt');
@@ -788,6 +884,8 @@ class Snake extends Entity {
 
     die() {
         this.dead = true;
+        game.runLog.push({ wave: game.wave, frogs: game.waveFrogs, damage: game.waveDamage, specials: game.waveSpecials,
+            secs: +((game.playTicks - game.waveStartTick) / 60).toFixed(2), died: true });
         createPlayerDeathEffect(this.x + this.width / 2, this.y + this.height / 2);
         gameOver();
     }
@@ -800,7 +898,12 @@ class Snake extends Entity {
 
         // Determine which sprite to use
         const playerPrefix = this.variant.spritePrefix;
-        const spriteName = getSnakeSpriteName(playerPrefix, this.state, this.inWater, this.onGround);
+        let spriteName = getSnakeSpriteName(playerPrefix, this.state, this.inWater, this.onGround);
+        // Specials: Jade spits with her mouth open (the whip pose); Blaze shakes his tail (idle pose)
+        const spitting = this.state === 'idle' && this.spitTicks > 0;
+        const rattling = this.state === 'idle' && !spitting && this.rattleTicks > 0;
+        if (spitting) spriteName = `${playerPrefix}_extended`;
+        if (rattling) spriteName = `${playerPrefix}_idle`;
         let sprite = assets.get(spriteName);
 
         // Fallback to idle if sprite doesn't exist (e.g., P1 swimming)
@@ -822,6 +925,10 @@ class Snake extends Entity {
             let targetSize;
             if (this.state === 'rolling') {
                 targetSize = 40; // Smaller for rolling ball
+            } else if (spitting) {
+                targetSize = 75;
+            } else if (rattling) {
+                targetSize = 55;
             } else if (this.inWater) {
                 targetSize = 80; // Larger for swimming visibility
             } else if (this.state === 'whipping') {
@@ -864,7 +971,9 @@ class Snake extends Entity {
                 ctx.translate(drawX + spriteWidth / 2, drawY + spriteHeight / 2);
                 ctx.rotate((game.time / 50) % (Math.PI * 2));
                 ctx.drawImage(sprite, -spriteWidth / 2, -spriteHeight / 2, spriteWidth, spriteHeight);
-            } else if (this.inWater && this.state === 'idle' && !REDUCE_MOTION.matches) {
+            } else if (rattling) {
+                drawTailRattle(ctx, sprite, drawX, drawY, spriteWidth, spriteHeight, this.rattleTicks);
+            } else if (this.inWater && this.state === 'idle' && !spitting && !REDUCE_MOTION.matches) {
                 drawSwimWiggle(ctx, sprite, drawX, drawY, spriteWidth, spriteHeight);
             } else {
                 ctx.drawImage(sprite, drawX, drawY, spriteWidth, spriteHeight);
@@ -910,6 +1019,12 @@ class Frog extends Entity {
             this.hueIndex = Math.round(this.hueRotation / 30) % 12;
         }
         this.gold = false;
+        // Special moves (issue #5)
+        this.id = ++frogSeq;
+        this.envenomed = 0;     // ticks left: slow hops, half jump, slow and soft bites
+        this.fleeing = 0;       // ticks left: jumps away from the snake, never bites
+        this.forcedJump = false;
+        this.lastDrip = -1e9;
     }
 
     // One frog a wave turns gold: double health, and a power-up orb when it falls.
@@ -933,11 +1048,28 @@ class Frog extends Entity {
         }
 
         // AI behavior
+        const S = CONFIG.SPECIAL;
+        if (this.envenomed > 0) this.envenomed--;
+        if (this.fleeing > 0) this.fleeing--;
         this.jumpTimer++;
-        this.attackTimer++;
+        // A fleeing frog's bite timer stands still; an envenomed one counts at half speed.
+        if (this.fleeing <= 0) this.attackTimer += this.envenomed > 0 ? S.VENOM_BITE_TIMER_MULT : 1;
 
         // Find nearest player
         const target = this.findNearestPlayer();
+
+        // The rattle's one forced jump away: now if grounded, else on landing.
+        if (this.forcedJump && this.onGround && target) {
+            this.forcedJump = false;
+            this.jumpTowards(target);
+            this.jumpTimer = 0;
+        }
+        // Venom drips: one new drip per frog at most every 20 ticks, ~120 on screen.
+        if (this.envenomed > 0 && game.tick - this.lastDrip >= S.DRIP_EVERY_TICKS && game.drips.length < S.DRIP_MAX) {
+            this.lastDrip = game.tick;
+            const dx = this.x + this.width * (0.3 + Math.random() * 0.4), dy = this.y + this.height * 0.8;
+            game.drips.push({ x: dx, y: dy, prevX: dx, prevY: dy, vy: 0.5, life: 24 });
+        }
 
         if (target && this.onGround && this.jumpTimer > this.jumpCooldown) {
             this.jumpTowards(target);
@@ -946,13 +1078,15 @@ class Frog extends Entity {
         }
 
         // Attack nearby players
-        if (target && this.attackTimer > 90) {
+        if (target && this.attackTimer > 90 && this.fleeing <= 0) {
             const dx = target.x - this.x;
             const dy = target.y - this.y;
             const dist = Math.sqrt(dx * dx + dy * dy);
 
             if (dist < 35) {
-                target.takeDamage(this.config.attackDamage);
+                // Envenomed bites do half damage, rounded up.
+                const dmg = this.envenomed > 0 ? Math.ceil(this.config.attackDamage * S.VENOM_BITE_DAMAGE_MULT) : this.config.attackDamage;
+                target.takeDamage(dmg);
                 this.attackTimer = 0;
             }
         }
@@ -967,11 +1101,20 @@ class Frog extends Entity {
     }
 
     jumpTowards(target) {
+        const S = CONFIG.SPECIAL;
         const dx = target.x - this.x;
-        const direction = dx > 0 ? 1 : -1;
+        let direction = dx > 0 ? 1 : -1;
+        if (this.fleeing > 0 || this.forcedJump) {
+            // Away from the snake; near the arena's sides, toward the centre.
+            const cx = this.x + this.width / 2;
+            if (cx < S.RATTLE_EDGE) direction = 1;
+            else if (cx > CONFIG.CANVAS_WIDTH - S.RATTLE_EDGE) direction = -1;
+            else direction = cx >= target.x + target.width / 2 ? 1 : -1;
+        }
+        const venom = this.envenomed > 0;
         this.facing = direction;
-        this.vx = direction * (Math.random() * 3 + 2);
-        this.vy = -this.jumpPower;
+        this.vx = direction * (Math.random() * 3 + 2) * (venom ? S.VENOM_SPEED_MULT : 1);
+        this.vy = -this.jumpPower * (venom ? S.VENOM_JUMP_MULT : 1);
     }
 
     // Returns true if this hit defeated the frog.
@@ -1007,13 +1150,24 @@ class Frog extends Entity {
         return { img: assets.get(name), key: name };
     }
 
+    // Envenomed: the baked purple copy, pulsing about twice a second, each frog's
+    // phase set by its id (a crowd shimmers); steady under reduced motion.
+    venomSprite(isInAir) {
+        const s = this.sprite(isInAir);
+        if (this.envenomed <= 0) return s;
+        const half = CONFIG.SPECIAL.VENOM_PULSE_TICKS / 2;
+        const tinted = REDUCE_MOTION.matches || Math.floor((game.tick + this.id * 7) / half) % 2 === 0;
+        const v = tinted && assets.venom[s.key];
+        return v ? { img: v, key: 'venom|' + s.key } : s;
+    }
+
     draw(ctx) {
         if (!this.alive) return;
 
         // Determine which sprite to use
         // Require 3 frames on ground before showing idle sprite to prevent jittering
         const isInAir = this.groundedFrames < 3;
-        const { img: sprite, key } = this.sprite(isInAir);
+        const { img: sprite, key } = this.venomSprite(isInAir);
 
         if (sprite && (sprite.complete !== false)) {
             // Calculate sprite size preserving aspect ratio
@@ -1837,6 +1991,239 @@ function drawPowerFx(ctx, p) {
     }
 }
 
+// ---------- Special moves (issue #5) ----------
+const SPECIAL_OF = { green: 'venom', orange: 'rattle' };
+const SPECIAL_NAMES = { venom: 'Venom', rattle: 'Rattle' };
+
+function specialCooldown(id) { return id === 'venom' ? CONFIG.SPECIAL.VENOM_COOLDOWN : CONFIG.SPECIAL.RATTLE_COOLDOWN; }
+
+// Once per play tick, from the snake's update: so pause, hit pause and the
+// countdown freeze it, and it keeps running in the wave breather.
+function updateSpecial(p, inp) {
+    const sp = game.special, S = CONFIG.SPECIAL;
+    if (!sp) return;
+    if (sp.cd > 0 && --sp.cd === 0) onSpecialReady();
+    if (sp.buffer > 0) sp.buffer--;
+    if (inp.specialPressed) {
+        if (sp.cd > S.BUFFER_TICKS) {
+            // Not yet: a soft click, once per press, at most once a second.
+            sp.notYet++;
+            if (game.tick - sp.lastNotYet >= S.NOT_YET_GAP_TICKS) {
+                sp.lastNotYet = game.tick;
+                AudioEngine.play('click', { rate: 0.7, gain: 0.35 });
+            }
+        } else {
+            // Ready, or nearly: kept until it can fire (from idle).
+            sp.buffer = sp.cd + S.BUFFER_TICKS;
+        }
+    }
+    if (sp.cd === 0 && sp.buffer > 0 && p.state === 'idle' && !p.dead) {
+        sp.buffer = 0;
+        fireSpecial(p);
+    }
+}
+
+function onSpecialReady() {
+    // The ring flashes gold (updateHUD) and a quiet "ready" ping plays.
+    game.special.flash = true;
+    AudioEngine.play('click', { rate: 1.5, gain: 0.25 });
+}
+
+function fireSpecial(p) {
+    const sp = game.special;
+    sp.cd = specialCooldown(sp.id);
+    sp.uses++;
+    game.waveSpecials++;
+    if (sp.id === 'venom') venomSpit(p); else rattle(p);
+}
+
+function venomSpit(p) {
+    const S = CONFIG.SPECIAL;
+    const cx = p.x + p.width / 2, cy = p.y + p.height / 2, f = p.facing;
+    const maxA = S.VENOM_HALF_ANGLE * Math.PI / 180, r2 = S.VENOM_RANGE * S.VENOM_RANGE;
+    const caught = [];
+    for (const e of game.enemies) {
+        if (!e.alive) continue;
+        const dx = e.x + e.width / 2 - cx, dy = e.y + e.height / 2 - cy;
+        if (dx * dx + dy * dy > r2) continue;
+        if (Math.atan2(Math.abs(dy), dx * f) > maxA) continue;
+        caught.push(e);
+    }
+    beginAttack('venom');
+    if (caught.length) {
+        // The combo goes up once per spit, not per frog.
+        const before = p.combo;
+        p.combo++;
+        p.comboTimer = CONFIG.COMBO_TIMEOUT / 16.67;
+        onComboChange(before, p.combo);
+    }
+    for (const e of caught) venomHit(e, p);
+    p.spitTicks = S.VENOM_POSE_TICKS;
+    // The droplet fan (code-drawn, not the particle pool)
+    const drops = [];
+    for (let i = 0; i < S.VENOM_FAN_DROPS; i++) {
+        const a = (Math.random() * 2 - 1) * maxA;
+        drops.push({ a, sp: 0.45 + Math.random() * 0.55, purple: i % 3 === 0, size: 6 + (i % 3) * 2 });
+    }
+    game.spit = { x: cx + f * 22, y: cy - 4, f, t: 0, drops };
+    AudioEngine.play('venom');
+}
+
+// No knockback: frogs keep their motion. Score only from kills, through the per-attack path.
+function venomHit(frog, p) {
+    const before = game.score;
+    const killed = frog.takeDamage(CONFIG.SPECIAL.VENOM_DAMAGE);
+    frog.envenomed = CONFIG.SPECIAL.VENOM_TICKS;
+    if (killed) onAttackHit(frog, true, game.score - before, p.combo);
+    return killed;
+}
+
+// The pad the snake (or a frog) is standing on, if any.
+function padUnder(e) {
+    const cx = e.x + e.width / 2, bottom = e.y + e.height;
+    for (const pad of game.lilyPads) {
+        if (cx >= pad.x && cx <= pad.x + pad.width && Math.abs(bottom - pad.y) <= 8) return pad;
+    }
+    return null;
+}
+
+function rattle(p) {
+    const S = CONFIG.SPECIAL;
+    const cx = p.x + p.width / 2, cy = p.y + p.height / 2, r2 = S.RATTLE_RADIUS * S.RATTLE_RADIUS;
+    const myPad = p.onPad ? padUnder(p) : null;
+    for (const e of game.enemies) {
+        if (!e.alive) continue;
+        const ex = e.x + e.width / 2, dx = ex - cx, dy = e.y + e.height / 2 - cy;
+        if (dx * dx + dy * dy > r2) continue;
+        e.fleeing = S.RATTLE_TICKS;
+        e.forcedJump = true;
+        const away = ex >= cx ? 1 : -1;
+        if (myPad && e.onGround && padUnder(e) === myPad) {
+            // Knocked off Blaze's own pad: into the water through the drop-through path.
+            e.droppingThrough = true;
+            e.onGround = false;
+            e.vy = S.RATTLE_KNOCK_VY;
+            e.vx = S.RATTLE_KNOCK_VX * away;
+            e.facing = away;
+        } else if (e.onGround) {
+            e.forcedJump = false;
+            e.jumpTowards(p);
+            e.jumpTimer = 0;
+        }
+    }
+    game.rattleRing = S.RATTLE_RING_TICKS;
+    game.rattleAt = { x: cx, y: cy };
+    p.rattleTicks = S.RATTLE_WIGGLE_TICKS;
+    AudioEngine.play('rattle');
+}
+
+function updateSpecialFx() {
+    if (game.spit && ++game.spit.t > CONFIG.SPECIAL.VENOM_FAN_TICKS) game.spit = null;
+    if (game.rattleRing > 0) game.rattleRing--;
+    const d = game.drips;
+    for (let i = d.length - 1; i >= 0; i--) {
+        const q = d[i];
+        q.prevX = q.x; q.prevY = q.y;
+        q.vy = Math.min(q.vy + 0.25, 5);
+        q.y += q.vy;
+        if (--q.life <= 0 || q.y > CONFIG.WATER_LEVEL + 50) d.splice(i, 1);
+    }
+}
+
+// Fleeing frogs in the air: two small white motion ticks behind each, all in
+// one dark path and one white path (a swarm can have hundreds).
+function drawFleeTicks(ctx) {
+    let any = false;
+    const dark = new Path2D(), white = new Path2D();
+    for (let i = 0; i < game.enemies.length; i++) {
+        const f = game.enemies[i];
+        if (!(f.fleeing > 0) || f.onGround || !f.alive) continue;
+        any = true;
+        const back = f.vx >= 0 ? -1 : 1;
+        const x0 = back < 0 ? f.x - 12 : f.x + f.width + 2;
+        const y1 = f.y + f.height * 0.3, y2 = f.y + f.height * 0.62;
+        dark.rect(x0 - 1, y1 - 1, 12, 5); dark.rect(x0 - 1 + back * 3, y2 - 1, 12, 5);
+        white.rect(x0, y1, 10, 3); white.rect(x0 + back * 3, y2, 10, 3);
+    }
+    if (!any) return;
+    ctx.fillStyle = '#1d3a1f'; ctx.fill(dark);
+    ctx.fillStyle = '#ffffff'; ctx.fill(white);
+}
+
+// Envenomed sprites scaled into the sprite cache before the first spit, so it
+// never stalls a frame (40 keys: normal, gold and the 12 poison hues, two poses).
+function prewarmVenomSprites() {
+    if (!game.special || game.special.id !== 'venom') return;
+    for (const t of Object.values(FROG_TYPES)) {
+        for (const pose of ['idle', 'jumping']) {
+            const name = `frog_${t.spriteSuffix}_${pose}`;
+            const target = pose === 'jumping' && t.jumpingTargetSize ? t.jumpingTargetSize : Math.max(t.width, t.height);
+            const keys = [name, `gold|${name}`];
+            if (t.hasRandomHue) for (let h = 0; h < 12; h++) keys.push(`pd${pose === 'jumping' ? 'j' : 'i'}${h}`);
+            for (const k of keys) {
+                const v = assets.venom[k];
+                if (!v) continue;
+                const { width, height } = getSpriteSize(v, target);
+                spriteCache.get(v, width, height, 'venom|' + k);
+            }
+        }
+    }
+}
+
+function drawSpecialFx(ctx) {
+    const S = CONFIG.SPECIAL;
+    drawFleeTicks(ctx);
+    // Drips (rects only, one path per colour)
+    if (game.drips.length) {
+        const dark = new Path2D(), green = new Path2D();
+        for (const q of game.drips) { dark.rect(q.x - 1, q.y - 1, 5, 7); green.rect(q.x, q.y, 3, 5); }
+        ctx.fillStyle = '#1d3a1f'; ctx.fill(dark);
+        ctx.fillStyle = '#8be04a'; ctx.fill(green);
+    }
+    // The spit: a fan of green and purple droplets
+    const sp = game.spit;
+    if (sp) {
+        const k = sp.t / S.VENOM_FAN_TICKS;
+        ctx.globalAlpha = k < 0.7 ? 1 : Math.max(0, 1 - (k - 0.7) / 0.3);
+        for (const d of sp.drops) {
+            const r = S.VENOM_RANGE * d.sp * Math.min(1, k * 1.25);
+            const x = Math.round(sp.x + Math.cos(d.a) * r * sp.f), y = Math.round(sp.y + Math.sin(d.a) * r + k * k * 10);
+            const z = d.size;
+            // a short trail back toward the mouth, then the droplet
+            const tx = Math.round(sp.x + Math.cos(d.a) * r * 0.82 * sp.f), ty = Math.round(sp.y + Math.sin(d.a) * r * 0.82 + k * k * 8);
+            ctx.fillStyle = '#1d3a1f';
+            ctx.fillRect(tx - z / 4 - 1, ty - z / 4 - 1, z / 2 + 2, z / 2 + 2);
+            ctx.fillRect(x - z / 2 - 2, y - z / 2 - 2, z + 4, z + 4);
+            ctx.fillStyle = d.purple ? '#b062e8' : '#8be04a';
+            ctx.fillRect(tx - z / 4, ty - z / 4, z / 2, z / 2);
+            ctx.fillRect(x - z / 2, y - z / 2, z, z);
+            ctx.fillStyle = d.purple ? '#e2b8ff' : '#d8ffb0';
+            ctx.fillRect(x - z / 2, y - z / 2, Math.max(2, z / 3), Math.max(2, z / 3));
+        }
+        ctx.globalAlpha = 1;
+    }
+    // The rattle: rippling arcs expanding to the radius over 12 ticks
+    if (game.rattleRing > 0 && game.rattleAt) {
+        const k = 1 - game.rattleRing / S.RATTLE_RING_TICKS;
+        const ease = 1 - (1 - k) * (1 - k);
+        ctx.save();
+        for (let ring = 0; ring < 2; ring++) {
+            const R = 30 + (S.RATTLE_RADIUS - 30) * ease * (ring === 0 ? 1 : 0.78);
+            ctx.globalAlpha = (1 - k * 0.5) * (ring === 0 ? 1 : 0.7);
+            const segs = 12;
+            for (let i = 0; i < segs; i++) {
+                const a0 = (i / segs) * Math.PI * 2 + ring * 0.26, a1 = a0 + (Math.PI * 2 / segs) * 0.62;
+                const wob = Math.sin(i * 2.1 + game.rattleRing) * 4;
+                ctx.beginPath();
+                ctx.arc(game.rattleAt.x, game.rattleAt.y, R + wob, a0, a1);
+                ctx.lineWidth = 10; ctx.strokeStyle = '#1d3a1f'; ctx.stroke();
+                ctx.lineWidth = 5; ctx.strokeStyle = ring === 0 ? '#ffb347' : '#f2d33a'; ctx.stroke();
+            }
+        }
+        ctx.restore();
+    }
+}
+
 function shakeScreen(amount) {
     if (REDUCE_MOTION.matches) return;
     if (game.tick - game.lastShakeAt < 90) return;   // at most once per 1.5 s
@@ -1970,6 +2357,8 @@ function initGame() {
         powerChip: document.getElementById('powerChip'),
         powerIcon: document.getElementById('powerIcon'),
         powerName: document.getElementById('powerName'),
+        specialBtn: document.getElementById('specialBtn'),
+        specialChip: document.getElementById('specialChip'),
         last: {},
     };
 
@@ -2053,7 +2442,8 @@ function layout() {
             // centred in the room between it and the touch controls.
             const ins = readInsets();
             const hudBottom = ins.t + 112;
-            const ctlTop = H - 5 - btn - 12;
+            // The special stacks above Roll here, so the controls are two buttons tall.
+            const ctlTop = H - 5 - 2 * btn - 8 - 12;
             view.top = Math.max(hudBottom, hudBottom + (ctlTop - hudBottom - view.cssH) / 2);
         }
     } else {
@@ -2077,6 +2467,7 @@ function layout() {
     game.ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
     game.ctx.imageSmoothingQuality = 'high';
     spriteCache.setScale(scale * dpr);
+    if (game.screen === 'game') prewarmVenomSprites();
 
     layoutTitle(W, H, dpr);
     if (frogParade && frogParade.canvas) frogParade.resize();
@@ -2471,12 +2862,14 @@ function presetSelection() {
     game.selectedSnakeId = id;
     game.titleSnakes.left.selected = id === 'green';
     game.titleSnakes.right.selected = id === 'orange';
+    document.body.dataset.snake = SNAKE_VARIANTS[id].spritePrefix;
 }
 
 function selectSnake(snakeId) {
     game.selectedSnakeId = snakeId;
     game.titleSnakes.left.selected = (snakeId === 'green');
     game.titleSnakes.right.selected = (snakeId === 'orange');
+    document.body.dataset.snake = SNAKE_VARIANTS[snakeId].spritePrefix;
 
     // Visual feedback: make the selected snake jump
     if (snakeId === 'green') {
@@ -2491,6 +2884,7 @@ function selectSnake(snakeId) {
 }
 
 function startGame() {
+    seedRandom();                  // ?seed=N: the same lily pads, spawns and frog AI every run
     setScreen('game');
     game.running = true;
     game.paused = false;
@@ -2524,6 +2918,15 @@ function startGame() {
     game.goldAlive = 0;
     game.megaRing = 0;
     game.airJumps = 0;
+    // Special moves: ready at the start of every run; venom and fleeing end with the run
+    game.special = { id: SPECIAL_OF[game.selectedSnakeId || 'green'] || 'venom', cd: 0, buffer: 0, lastNotYet: -1e9, uses: 0, notYet: 0, flash: false };
+    game.spit = null;
+    game.rattleRing = 0;
+    game.rattleAt = null;
+    game.drips = [];
+    game.totalDamage = 0;
+    game.waveSpecials = 0;
+    game.runLog = [];
     // Reset wave transition flags
     game.waveTransitioning = false;
     game.multiwaveTriggered = false;
@@ -2538,6 +2941,7 @@ function startGame() {
     const variant = SNAKE_VARIANTS[variantId];
     Save.update(d => { d.lastSnake = variantId; });
     document.body.dataset.snake = variant.spritePrefix;
+    game.special.id = SPECIAL_OF[variantId];
 
     // Calculate starting position on leftmost lily pad (start a bit higher for fall-in effect)
     const firstPad = game.lilyPads[0];
@@ -2572,8 +2976,10 @@ function startGame() {
     Music.play('game');
     spawnWave();
     game.playTicks = 0;
+    game.waveStartTick = 0;
     updateHUD();
     layout();
+    prewarmVenomSprites();
     document.getElementById('stickHint').classList.toggle('visible', Input.touchMode && game.wave === 1);
 
     // Started in portrait on a phone: pause behind the "turn your phone" hint.
@@ -2700,12 +3106,15 @@ function pickGold(wave, from) {
 function startWaveCounters() {
     if (game.player) game.waveStartHealth = game.player.health;
     game.waveDamage = 0;
+    game.waveSpecials = 0;
+    game.waveStartTick = game.playTicks || 0;   // play ticks only (pauses, countdown and hit pause excluded)
     game.heartsThisWave = 0;
 }
 
 function spawnWave() {
     startWaveCounters();
     const count = getWaveFrogCount(game.wave);
+    game.waveFrogs = count;
     const from = game.enemies.length;
     for (let i = 0; i < count; i++) {
         const x = spawnX();
@@ -2722,6 +3131,8 @@ function spawnWave() {
 
 function spawnMultiWave(fromWave, toWave) {
     startWaveCounters();
+    game.waveFrogs = 0;
+    for (let w = fromWave; w <= toWave; w++) game.waveFrogs += getWaveFrogCount(w);
     for (let w = fromWave; w <= toWave; w++) {
         const count = getWaveFrogCount(w);
         const from = game.enemies.length;
@@ -2931,6 +3342,7 @@ function update() {
 
     updatePickups();
     updatePower();
+    updateSpecialFx();
 
     for (let i = 0; i < game.enemies.length; i++) game.enemies[i].update();
     if (game.dyingTicks > 0) return;
@@ -2946,6 +3358,8 @@ function update() {
     if (game.enemies.length === 0 && game.running && !game.waveTransitioning) {
         game.waveTransitioning = true;
         game.waveTimer = CONFIG.WAVE_BREATHER_TICKS;
+        game.runLog.push({ wave: game.wave, frogs: game.waveFrogs, damage: game.waveDamage, specials: game.waveSpecials,
+            clearSecs: +((game.playTicks - game.waveStartTick) / 60).toFixed(2) });
         scheduleHeal();
 
         // Check if we should trigger multiwave
@@ -3039,13 +3453,13 @@ function render(alpha = 1) {
     const blend = !game.paused && game.countdown === 0 && game.hitPause === 0 && game.dyingTicks === 0;
     const a = blend ? alpha : 1;
     game.time = (game.tick + a) * CONFIG.TICK_MS;
-    const lists = [game.lilyPads, game.enemies, game.particles, game.pickups];
+    const lists = [game.lilyPads, game.enemies, game.particles, game.pickups, game.drips];
     if (game.player) lists.push([game.player]);
     if (a < 1) lists.forEach(l => blendAll(a, l));
 
     ctx.save();
     if (game.shake > 0) {
-        ctx.translate((Math.random() * 2 - 1) * game.shake, (Math.random() * 2 - 1) * game.shake);
+        ctx.translate((rawRandom() * 2 - 1) * game.shake, (rawRandom() * 2 - 1) * game.shake);
     }
 
     // Draw background image
@@ -3068,6 +3482,7 @@ function render(alpha = 1) {
     if (golds) for (const g of golds) { g.draw(ctx); if (g.alive) drawTwinkle(ctx, g); }
 
     if (game.player && !game.player.dead) drawPowerFx(ctx, game.player);
+    drawSpecialFx(ctx);
 
     // In a swarm, a little bobbing chevron says which one is you.
     if (game.player && !game.player.dead && game.enemies.length > CONFIG.MARKER_MIN_FROGS) drawPlayerMarker(ctx, game.player);
@@ -3225,6 +3640,37 @@ function updateHUD() {
         const q = Math.ceil(left * 120) / 120;
         if (last.chipLeft !== q) { last.chipLeft = q; hud.powerChip.style.setProperty('--left', q.toFixed(4)); }
         set('chipBlink', hud.powerChip, 'dataset_blink', pw.ticks <= CONFIG.DROPS.BLINK_TICKS);
+    }
+    updateSpecialHUD();
+}
+
+// The special's cooldown ring: on the touch button, and the chip first in the
+// player panel (desktop and controller). Fills clockwise; a gold flash when ready.
+function updateSpecialHUD() {
+    const sp = game.special, hud = game.hudElements;
+    if (!sp || !hud.specialBtn) return;
+    const last = hud.last;
+    const els = [hud.specialBtn, hud.specialChip];
+    if (last.spId !== sp.id) {
+        last.spId = sp.id;
+        for (const el of els) {
+            el.dataset.special = sp.id;
+            el.setAttribute('aria-label', SPECIAL_NAMES[sp.id]);
+        }
+    }
+    const charging = sp.cd > 0;
+    const fill = charging ? Math.floor((1 - sp.cd / specialCooldown(sp.id)) * 120) / 120 : 1;
+    if (last.spFill !== fill) {
+        last.spFill = fill;
+        for (const el of els) el.style.setProperty('--fill', fill.toFixed(4));
+    }
+    if (last.spCharging !== charging) {
+        last.spCharging = charging;
+        for (const el of els) el.classList.toggle('charging', charging);
+    }
+    if (sp.flash) {
+        sp.flash = false;
+        for (const el of els) { el.classList.remove('ready-flash'); void el.offsetWidth; el.classList.add('ready-flash'); }
     }
 }
 
@@ -3909,6 +4355,13 @@ window.__game = {
         waveDamage: game.waveDamage,
         heartsThisWave: game.heartsThisWave,
         airJumps: game.airJumps,
+        // Special moves (issue #5)
+        special: game.special ? { id: game.special.id, ready: game.special.cd === 0, ticksLeft: game.special.cd, uses: game.special.uses, notYet: game.special.notYet } : null,
+        envenomed: game.enemies.reduce((n, f) => n + (f.alive && f.envenomed > 0 ? 1 : 0), 0),
+        fleeing: game.enemies.reduce((n, f) => n + (f.alive && f.fleeing > 0 ? 1 : 0), 0),
+        seed: SEED,
+        totalDamage: game.totalDamage,
+        runLog: game.runLog.slice(),
     }),
     frames: () => loop.frameLog,
     levels: () => 0,     // endless waves
@@ -3962,6 +4415,23 @@ if (TEST_MODE) {
         for (const id of Object.keys(CONFIG.DROPS.POWER_WEIGHTS)) out[id] = 0;
         for (let i = 0; i < n; i++) out[rollPower()]++;
         return out;
+    };
+    // Special moves (issue #5)
+    window.__game.readySpecial = () => { if (!game.special) return false; game.special.cd = 0; return true; };
+    // A frog of `type` centred on (x, y); returns its id.
+    window.__game.spawnFrog = (type = 'small', x = 600, y = 300) => {
+        if (!FROG_TYPES[type]) return null;
+        const t = FROG_TYPES[type];
+        const f = new Frog(x - t.width / 2, y - t.height / 2, type);
+        f.jumpTimer = 0;
+        game.enemies.push(f);
+        return f.id;
+    };
+    window.__game.frog = (id) => {
+        const f = game.enemies.find(e => e.id === id);
+        if (!f) return null;
+        return { id, alive: f.alive, x: Math.round(f.x + f.width / 2), y: Math.round(f.y + f.height / 2), health: f.health, envenomed: f.envenomed, fleeing: f.fleeing,
+            onGround: f.onGround, onPad: f.onPad, inWater: f.inWater, droppingThrough: !!f.droppingThrough, vx: f.vx, vy: f.vy, attackTimer: f.attackTimer };
     };
     // Defeat every frog through the normal path, as if the snake had.
     window.__game.clearWave = () => { game.enemies.forEach(f => { if (f.alive) f.takeDamage(f.health + 1); }); };

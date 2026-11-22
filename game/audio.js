@@ -7,7 +7,7 @@
 // gameplay 0.5) live in each track's gain.
 
 const SFX_FILES = ['whip', 'roll', 'hit', 'croak', 'splash', 'jump', 'hurt', 'wave',
-    'gameover', 'land', 'combo', 'best', 'click', 'heal', 'heart', 'powerup', 'powerdown', 'shell'];
+    'gameover', 'land', 'combo', 'best', 'click', 'heal', 'heart', 'powerup', 'powerdown', 'shell', 'venom', 'rattle'];
 // Never skipped; they duck the other effects by ~6 dB while they play.
 const SFX_PRIORITY = new Set(['hurt', 'wave', 'gameover', 'best']);
 // Pitch never varies for these.
@@ -121,7 +121,8 @@ const AudioEngine = {
         let rate = opts.rate || 1;
         if (!SFX_FIXED_PITCH.has(name)) {
             const v = name === 'croak' ? 0.05 : 0.08;
-            rate *= 1 + (Math.random() * 2 - 1) * v;
+            // Its own random numbers, so a seeded run (?seed=N) never depends on sound.
+            rate *= 1 + ((window.rawRandom || Math.random)() * 2 - 1) * v;
         }
         src.playbackRate.value = rate;
         if (priority) {
@@ -132,6 +133,12 @@ const AudioEngine = {
             this.sfxNormal.gain.cancelScheduledValues(t);
             this.sfxNormal.gain.setTargetAtTime(0.5, t, 0.01);
             this.sfxNormal.gain.setTargetAtTime(1, t + dur, 0.05);
+        } else if (opts.gain !== undefined) {
+            // A quieter one-off (the special's "ready" ping and "not yet" click)
+            const g = c.createGain();
+            g.gain.value = opts.gain;
+            src.connect(g);
+            g.connect(this.sfxNormal);
         } else {
             src.connect(this.sfxNormal);
         }

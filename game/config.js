@@ -73,6 +73,35 @@ const CONFIG = {
         DOUBLE_JUMP_REARM: 0.4,     // touch stick must come back below 40% of its radius
     },
 
+    // Special moves (issue #5): Jade's venom spit, Blaze's rattle
+    SPECIAL: {
+        VENOM_RANGE: 250,           // cone length, snake centre to frog centre
+        VENOM_HALF_ANGLE: 35,       // degrees either side of facing
+        VENOM_DAMAGE: 10,
+        VENOM_TICKS: 240,           // 4 s envenomed (a new spit refreshes it)
+        VENOM_COOLDOWN: 960,        // 16 s (12 s gave Jade +1.1 waves in the balance runs, over target and 0.4 above Blaze)
+        VENOM_BITE_DAMAGE_MULT: 0.5,    // envenomed bites (rounded up)
+        VENOM_SPEED_MULT: 0.5,          // envenomed hop, horizontal
+        VENOM_JUMP_MULT: 0.5,           // envenomed hop, jump power
+        VENOM_BITE_TIMER_MULT: 0.5,     // envenomed bite timer counts at half speed
+        VENOM_POSE_TICKS: 20,       // Jade shows her whip pose (mouth open)
+        VENOM_FAN_TICKS: 18,        // the droplet fan's flight
+        VENOM_FAN_DROPS: 30,
+        VENOM_PULSE_TICKS: 30,      // tinted / normal swap: about twice a second
+        DRIP_EVERY_TICKS: 20,       // at most one new drip per envenomed frog this often
+        DRIP_MAX: 120,              // drips on screen
+        RATTLE_RADIUS: 220,
+        RATTLE_TICKS: 120,          // 2 s fleeing
+        RATTLE_COOLDOWN: 600,       // 10 s
+        RATTLE_EDGE: 60,            // within this of the arena's side, flee toward the centre
+        RATTLE_RING_TICKS: 12,
+        RATTLE_WIGGLE_TICKS: 24,    // Blaze's tail shake, ~0.4 s
+        RATTLE_KNOCK_VY: -6,
+        RATTLE_KNOCK_VX: 4,
+        BUFFER_TICKS: 15,           // a press this close to ready is kept and fires when ready
+        NOT_YET_GAP_TICKS: 60,      // the "not yet" click at most once a second
+    },
+
     // Music loop points (seconds in each file): the intro plays once, then
     // bodyStart..bodyEnd loops with a short crossfade; the outro never plays.
     MUSIC: {

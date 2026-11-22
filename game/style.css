@@ -1737,3 +1737,84 @@ body.touch-mode .gold-mark { width: 24px; height: 24px; left: calc(100% + 4px); 
 @media (max-height: 420px) and (min-width: 600px) {
     #instructions .instructions-content > .tips p { line-height: 1.3; margin: 4px 0; }
 }
+
+/* ================= Special moves (issue #5) ================= */
+/* The chosen snake's move name: Jade's venom, Blaze's rattle */
+.for-blaze, .for-blaze-tip { display: none; }
+body[data-snake="blaze"] .for-blaze { display: inline; }
+body[data-snake="blaze"] .for-jade, body[data-snake="blaze"] .for-jade-tip { display: none; }
+body[data-snake="blaze"] .tips .for-blaze-tip { display: block; }
+.k-short { display: none; }
+
+/* Touch: [Special][Roll][Whip] in one row; the cooldown ring fills clockwise */
+.special-btn { position: relative; }
+.special-btn::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border-radius: 50%;
+    background: conic-gradient(#f2d33a calc(var(--fill, 1) * 360deg), transparent 0);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 4px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 4px));
+    opacity: 0;
+    pointer-events: none;
+}
+.special-btn.charging { background: rgba(8, 18, 10, 0.85); border-color: rgba(242, 211, 58, 0.25); color: rgba(242, 211, 58, 0.55); }
+.special-btn.charging::after { opacity: 1; }
+.special-btn.charging img { filter: brightness(0.42) saturate(0.6); }
+.special-btn.pressed.charging { background: rgba(8, 18, 10, 0.95); }
+.special-btn.ready-flash, .special-chip.ready-flash .sc-ring { animation: specialReady 0.6s ease-out 1; }
+@keyframes specialReady {
+    0% { box-shadow: 0 0 0 0 rgba(242, 211, 58, 0.95), 0 0 0 2px #1d3a1f; }
+    40% { box-shadow: 0 0 0 7px rgba(242, 211, 58, 0.8), 0 0 14px 6px rgba(242, 211, 58, 0.6); }
+    100% { box-shadow: 0 0 0 12px rgba(242, 211, 58, 0), 0 0 0 2px #1d3a1f; }
+}
+
+/* Desktop and controller: a chip in a fixed slot first in the player panel */
+.hud-chips { display: flex; align-items: center; gap: 10px; flex-basis: 100%; margin-top: 2px; }
+.hud-chips .power-chip { flex-basis: auto; margin-top: 0; }
+.special-chip { display: flex; align-items: center; gap: 6px; --fill: 1; }
+.sc-ring {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    padding: 3px;
+    box-sizing: border-box;
+    background: conic-gradient(#f2d33a calc(var(--fill) * 360deg), rgba(29, 58, 31, 0.9) 0);
+    box-shadow: 0 0 0 2px #1d3a1f;
+}
+.sc-icon { width: 100%; height: 100%; display: block; border-radius: 50%; background: #1d3a1f; }
+.special-chip .sc-icon.icon-blaze { display: none; }
+body[data-snake="blaze"] .special-chip .sc-icon.icon-blaze { display: block; }
+body[data-snake="blaze"] .special-chip .sc-icon.icon-jade { display: none; }
+.special-chip.charging .sc-icon { filter: brightness(0.42) saturate(0.6); }
+.sc-key { color: #f2d33a; font-weight: bold; font-family: monospace; font-size: 0.95rem; text-shadow: 0 0 3px #1d3a1f; display: inline-flex; align-items: center; }
+.sc-key .pad-glyph { width: 1.3em; height: 1.3em; display: block; }
+.special-chip.charging .sc-key { color: rgba(242, 211, 58, 0.5); }
+body.touch-mode .special-chip { display: none; }
+body.touch-mode .hud-chips { flex-basis: auto; margin-top: 0; }
+
+/* The hint bar at 800x600: the special's key as "C" alone */
+@media (max-width: 900px) {
+    #desktopControls .k-full { display: none; }
+    #desktopControls .k-short { display: inline; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .special-btn.ready-flash, .special-chip.ready-flash .sc-ring { animation-duration: 0.01s; }
+}
+
+/* Played upright: the special stacks above Roll, where there's room */
+body.touch-mode.portrait .action-buttons { display: grid; grid-template-columns: var(--btn) var(--btn); gap: 8px; }
+body.touch-mode.portrait .action-buttons .special-btn { grid-column: 1; grid-row: 1; }
+body.touch-mode.portrait .action-buttons .roll-btn { grid-column: 1; grid-row: 2; }
+body.touch-mode.portrait .action-buttons .whip-btn { grid-column: 2; grid-row: 2; }
+/* Short landscape phones: five tips still above the fold */
+@media (max-height: 420px) and (min-width: 600px) {
+    #instructions .instructions-content > .tips p { margin: 2px 0; line-height: 1.2; font-size: 0.9em; }
+    #instructions .instructions-content > .tips .tip-icon { width: 1.2em; height: 1.2em; }
+    #instructions .instructions-content > .tips h3 { margin-bottom: 2px; }
+    #instructions .instructions-content > .tips .tip-icon { vertical-align: -0.2em; }
+}

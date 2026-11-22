@@ -25,6 +25,13 @@ async page => {
   // play a little: move right, whip
   await page.evaluate(() => __pad.stick(1, 0)); await page.waitForTimeout(400); await page.evaluate(() => __pad.stick(0, 0));
   out.moved = (await st()).player.x;
+  // △ / Y: the special, once (Blaze's rattle); the chip and hint bar show △
+  const usesBefore = (await st()).special.uses;
+  await press(3);
+  await page.waitForTimeout(150);
+  out.special = { before: usesBefore, after: (await st()).special.uses, id: (await st()).special.id,
+    chipGlyph: await page.evaluate(() => !!document.querySelector('#specialChip [aria-label="triangle"]')),
+    hintGlyph: await page.evaluate(() => [...document.querySelectorAll('#desktopControls .hint-pad .hint-pair')].some(p => p.querySelector('[aria-label="triangle"]') && /Rattle/.test(p.innerText))) };
   await press(9); // Options: pause
   out.paused = (await st()).paused;
   out.pauseFocus = (await st()).focus;
