@@ -18,6 +18,7 @@ const Input = {
         document.body.classList.toggle('input-gamepad', kind === 'gamepad');
         document.body.classList.toggle('input-keyboard', kind === 'keyboard');
         document.body.classList.toggle('input-touch', kind === 'touch');
+        if (kind === 'gamepad') Focus.dropDomFocus();
         this.listeners.forEach(f => f(kind));
     },
 
@@ -448,8 +449,16 @@ const Focus = {
         this.current = { layer, el };
         if (el) {
             el.classList.add('pad-focus');
+            if (document.body.classList.contains('input-gamepad')) this.dropDomFocus();
             if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         }
+    },
+
+    // The controller's ring is the only mark: no leftover mouse/keyboard outline.
+    dropDomFocus() {
+        const a = document.activeElement;
+        if (!a || a === document.body || a.closest?.('gh-feedback') || window.gameReport?.isOpen()) return;
+        if (a.blur) a.blur();
     },
 
     clear() {

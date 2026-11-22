@@ -107,7 +107,7 @@
             <div class="title-overlay">
                 <button id="startBtn" class="game-btn">Start</button>
                 <p id="titleBest" class="title-best" hidden>Best: <span id="titleBestValue">0</span></p>
-                <p class="press-any"><span class="hint-keys">Press Enter to start</span><span class="hint-pad-unseen"> · Press any button on a controller</span></p>
+                <p class="press-any"><span class="hint-keys">Press Enter to start</span><span class="hint-pad">Press <span data-pad="bottom"></span> to start</span><span class="hint-pad-unseen"> · Press any button on a controller</span></p>
                 <p id="soundHintTitle" class="sound-hint" hidden>Press any key or click once to turn on sound</p>
                 <div class="title-links">
                     <button id="howToBtn" class="link-btn">How to Play</button>
@@ -124,8 +124,8 @@
                         <p>Select Jade or Blaze and press Start!</p>
                         <div class="controls-section for-keys">
                             <h3>Keyboard</h3>
-                            <p><span class="keys">← →</span> or <span class="keys">A D</span> move · <span class="keys">↑</span> or <span class="keys">W</span> jump (hold to hop) · <span class="keys">↓</span> or <span class="keys">S</span> drop through a pad</p>
-                            <p><span class="keys">0</span> or <span class="keys">Z</span> roll · <span class="keys">1</span> or <span class="keys">X</span> whip · <span class="keys">P</span> pause · <span class="keys">M</span> sound</p>
+                            <p><span class="nowrap"><span class="keys">← →</span> or <span class="keys">A D</span> move&nbsp;·</span> <span class="nowrap"><span class="keys">↑</span> or <span class="keys">W</span> jump (hold to hop)&nbsp;·</span> <span class="nowrap"><span class="keys">↓</span> or <span class="keys">S</span> drop through a pad</span></p>
+                            <p><span class="nowrap"><span class="keys">0</span> or <span class="keys">Z</span> roll&nbsp;·</span> <span class="nowrap"><span class="keys">1</span> or <span class="keys">X</span> whip&nbsp;·</span> <span class="nowrap"><span class="keys">P</span> pause&nbsp;·</span> <span class="nowrap"><span class="keys">M</span> sound</span></p>
                         </div>
                         <div class="controls-section for-touch">
                             <h3>Touch</h3>
@@ -300,7 +300,8 @@
         <span class="audio-tooltip">Right-click for audio options</span>
     </button>
 
-    <!-- Settings (volume) -->
+    <!-- Settings (volume), over a dimmed backdrop -->
+    <div id="settingsBackdrop" class="modal-backdrop" hidden></div>
     <div id="volumeMenu" class="volume-menu" role="dialog" aria-modal="true" aria-label="Settings" aria-hidden="true">
         <div class="volume-menu-header">Settings</div>
         <div class="volume-control">

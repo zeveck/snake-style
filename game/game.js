@@ -138,11 +138,23 @@ const assets = {
                 callback();
             }
         };
+        // "Loading… n / N" until the first screen can show: the title's pictures, or all of them for a shared result.
+        const box = document.getElementById('gameContainer');
+        const sharedFirst = /score=/.test(location.hash);
+        const progress = () => {
+            if (document.body.classList.contains('ready')) return;
+            const need = sharedFirst ? this.total : this.critical.length;
+            const got = sharedFirst ? this.loaded + this.failed : this.critical.length - titleLeft;
+            box.dataset.loading = `${Math.min(got, need)} / ${need}`;
+        };
+        progress();
         const one = (key, path) => {
             const img = new Image();
             const done = (ok) => {
                 if (ok) this.loaded++; else { console.error(`Failed to load image: ${path}`); this.failed++; }
-                if (this.critical.includes(key) && --titleLeft === 0) { onTitle && onTitle(); startRest(); }
+                if (this.critical.includes(key)) titleLeft--;
+                progress();
+                if (this.critical.includes(key) && titleLeft === 0) { onTitle && onTitle(); startRest(); }
                 checkComplete();
             };
             img.onload = () => done(true);
@@ -3001,6 +3013,7 @@ function openSettings(opener) {
     settingsOpener = opener || null;
     m.classList.add('visible');
     m.setAttribute('aria-hidden', 'false');
+    document.getElementById('settingsBackdrop').hidden = false;
     updateReportButtons();
     AudioEngine.play('click');
 }
@@ -3010,6 +3023,7 @@ function closeSettings() {
     if (!m.classList.contains('visible')) return false;
     m.classList.remove('visible');
     m.setAttribute('aria-hidden', 'true');
+    document.getElementById('settingsBackdrop').hidden = true;
     // Focus goes back to whatever opened it (Settings on the title or pause screen).
     const layer = Game.focusLayer();
     if (settingsOpener && layer && Focus.visible(settingsOpener)) Focus.set(layer, settingsOpener);
@@ -3177,7 +3191,10 @@ function setupMenus() {
         back: () => { closeSettings(); return true; },
     });
     Focus.register('pause', {
-        items: () => [[$('resumeBtn')], [$('pauseSettingsBtn')], [$('pauseReportBtn')], [$('pauseTitleBtn')]],
+        // Short screens lay the buttons out as Resume, then one row of the rest.
+        items: () => matchMedia('(max-height: 520px)').matches
+            ? [[$('resumeBtn')], [$('pauseSettingsBtn'), $('pauseReportBtn'), $('pauseTitleBtn')]]
+            : [[$('resumeBtn')], [$('pauseSettingsBtn')], [$('pauseReportBtn')], [$('pauseTitleBtn')]],
         start: () => $('resumeBtn'),
         back: () => { resumeGame('pad'); return true; },
         button: (i) => { if (i === 9) { resumeGame('pad'); return true; } return false; },

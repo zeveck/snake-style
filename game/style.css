@@ -757,15 +757,21 @@ h1, h2, h3, p, button { text-wrap: balance; }
 body:not(.ready) #titleScreen .title-overlay,
 body:not(.ready) #audioToggle,
 body:not(.ready) #version { visibility: hidden; }
+body:not(.ready) #gameContainer {
+    background: radial-gradient(circle, #1a4d2e 0%, #0f2615 100%);
+}
 body:not(.ready) #gameContainer::after {
-    content: 'Loading...';
+    content: 'Loading\2026  ' attr(data-loading);
     position: absolute;
     left: 50%;
     top: 50%;
     transform: translate(-50%, -50%);
-    color: rgba(255,255,255,0.75);
-    font-size: 1rem;
-    letter-spacing: 0.1em;
+    color: var(--yellow);
+    font-weight: bold;
+    font-size: clamp(1.25rem, 4vw, 1.75rem);
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    text-shadow: 2px 2px 0 var(--ui-dark);
 }
 
 
@@ -1199,7 +1205,7 @@ body[data-snake="blaze"] .icon-jade { display: none; }
     position: fixed;
     inset: 0;
     z-index: 1200;
-    background: rgba(10, 25, 14, 0.96);
+    background: #0a190e;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1317,6 +1323,14 @@ body[data-snake="blaze"] .icon-jade { display: none; }
     max-height: calc(var(--vh) - 16px);
     overflow-y: auto;
     border-color: var(--yellow);
+    background: #0a1e0f;
+}
+/* Dims everything behind Settings, like How to Play */
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1550;
+    background: rgba(0, 0, 0, 0.6);
 }
 .volume-menu-header { color: var(--yellow); }
 .volume-control input[type="range"] { height: 28px; background: transparent; }
@@ -1394,4 +1408,83 @@ gh-feedback { font-family: 'Courier New', monospace; }
     .volume-menu-header { grid-column: 1 / -1; margin-bottom: 4px; }
     .volume-menu .volume-control { margin-bottom: 4px; }
     .volume-menu .toggle-btn, .volume-menu .game-btn { margin: 4px 0; width: 100%; }
+}
+
+
+/* ================= Play-test fixes ================= */
+.nowrap { white-space: nowrap; }
+
+/* Game over: the parade hops behind solid panels, so frogs never sit on words or buttons */
+.game-over-scores-center {
+    background: rgba(8, 22, 11, 0.78);
+    border-radius: 10px;
+    padding: 4px 14px;
+}
+#finalScore, #finalWave, #finalBest { text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
+.frog-counts { background: #0f2615; border-color: rgba(76, 175, 80, 0.6); }
+.frog-count-item { background: rgba(255, 255, 255, 0.06); }
+.frog-counts h3 { color: #76d275; }
+
+/* Pause: room between the hint and Resume */
+.pause-content .pause-hint { margin-bottom: 18px; }
+
+/* Title: Best sits clear of Start and its controller ring */
+.title-best { margin-top: 10px; }
+.press-any .pad-glyph { width: 1.4em; height: 1.4em; }
+.press-any .pad-btn { vertical-align: -0.35em; }
+
+/* Controller prompt bar: bigger glyphs, centred, "[glyphs] Action · ..." */
+body[data-hints="pad"] .control-hint.hint-pad { display: flex; }
+#desktopControls .control-hint { column-gap: 0; flex-wrap: nowrap; }
+#desktopControls .hint-pair + .hint-pair::before {
+    content: '\00b7';
+    margin: 0 12px;
+    color: rgba(255, 255, 255, 0.55);
+    font-weight: bold;
+}
+#desktopControls [data-pad] { display: inline-flex; align-items: center; gap: 4px; }
+#desktopControls .pad-btn { vertical-align: middle; }
+#desktopControls .pad-glyph { width: 1.6em; height: 1.6em; display: block; }
+#desktopControls .pad-text { line-height: 1.5; font-size: 0.95em; }
+#desktopControls { max-width: calc(100vw - 130px); white-space: nowrap; }
+@media (max-width: 900px) {
+    #desktopControls { padding: 10px 16px; font-size: 13px; }
+    #desktopControls .hint-pair + .hint-pair::before { margin: 0 8px; }
+}
+
+/* Short screens and landscape phones: Resume across the top, the rest in one row below */
+@media (max-height: 520px) {
+    .pause-buttons { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; }
+    .pause-buttons .game-btn { flex: 1 1 0; min-width: 0; white-space: nowrap; }
+    .pause-buttons #resumeBtn { flex-basis: 100%; }
+    .pause-content .pause-hint { margin-bottom: 10px; }
+}
+
+/* Short desktop windows: the stats line keeps a margin each side */
+@media (max-height: 680px) {
+    .game-over-scores-wrapper { max-width: min(680px, calc(100vw - 48px)); margin-left: auto; margin-right: auto; }
+    .game-over-scores-center { column-gap: 14px; row-gap: 0; }
+}
+
+/* Portrait phones: smaller logo, tally two by two, buttons clear of the speaker; scrolls only if it must */
+@media (max-width: 520px) and (orientation: portrait) {
+    #gameOverScreen {
+        justify-content: flex-start;
+        overflow-y: auto;
+        padding: max(10px, var(--sa-t)) 12px calc(max(10px, var(--sa-b)) + 62px);
+    }
+    #gameOverScreen .game-over-content { margin: auto 0; max-height: none; width: 100%; padding-bottom: 0; }
+    .game-over-logo { height: min(12vh, 100px); margin-bottom: 0; }
+    .game-over-scores-wrapper { margin: 6px 0; gap: 8px; }
+    .game-over-snake-portrait { width: 52px !important; height: 52px !important; }
+    #finalScore, #finalWave { margin: 2px 0; font-size: 1.05rem; }
+    #finalBest { margin: 2px 0; font-size: 0.95rem; }
+    .frog-counts { margin: 6px auto; padding: 8px 10px; }
+    .frog-counts-header { margin-bottom: 6px; }
+    .frog-counts h3 { font-size: 1rem; }
+    .frog-count-grid { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .frog-count-item { padding: 4px 8px; }
+    .frog-icon { height: 26px; }
+    .game-over-buttons { margin-top: 8px; gap: 8px; }
+    .game-over-buttons .game-btn { padding: 10px 16px; font-size: 1.05rem; }
 }
