@@ -138,7 +138,7 @@ Stick thresholds (so drift never jumps or drops):
 ### Phones: portrait
 
 - Title, game over and an opened share link render properly in portrait (logo at true proportions, buttons stacked). No overlay there.
-- When gameplay starts in portrait, or the phone is rotated to portrait mid-wave: the game auto-pauses and shows an overlay with the `turn_phone` picture (shown at 128 CSS px), "Turn your phone / sideways to play" (always broken after "phone", so "play" never sits alone on a line), a smaller second line "Rotation lock on? / Turn it off in Control Center." (broken after the question), and a quieter "Play upright anyway" button. Rotating back to landscape mid-run lands on the Pause screen (Resume → 3-2-1). If "Play upright anyway" was chosen (remembered), no overlay: the swamp spans the width at the top, and the stick and buttons sit in the empty space below it.
+- When gameplay starts in portrait, or the phone is rotated to portrait mid-wave: the game auto-pauses and shows an overlay with the `turn_phone` picture (shown at 128 CSS px), "Turn your phone / sideways to play" (always broken after "phone", so "play" never sits alone on a line), a smaller second line "Rotation lock on? / Turn it off in Control Center." (broken after the question), and a quieter "Play upright anyway" button. Rotating back to landscape mid-run lands on the Pause screen (Resume → 3-2-1). If "Play upright anyway" was chosen (remembered), no overlay: the swamp spans the width, centred between the HUD and the touch controls (moved from the top in the polish pass), and the stick and buttons sit below it.
 
 ### The title and game-over screens on phones
 

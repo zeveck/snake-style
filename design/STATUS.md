@@ -94,4 +94,4 @@ https://claude.ai/artifact/6WvSHWnyusdMWQWUR3sM6J (slug 2cab3196-5508-4464-998e-
 
 ## Where things stand
 
-#5 special moves (e990875; venom cooldown tuned to 16 s) and #6 bonus timer (f60fe9f; 10,000 points per second left, limits 20 + 10·√(frogs/100) s from wave 3) built and checked, not published. Now: the sweep (fresh agent, whole game, all sizes, keys/touch/pad), then fixes, README for #5/#6, report. Publish only when asked. Spent $5.14 of $30.
+Built, swept and fixed, not yet published: #5 special moves (e990875), #6 bonus timer (f60fe9f), the sweep's fixes (889cf41: README + screenshots, fixed-width HUD panel, bonus-timer tip, bigger portrait title snakes, clearer Double jump / Mega whip badges, all keys in How to Play and Blaze's roll icon, double jump after a water jump, separators, breather HUD, pad sound hint). Regressions pass: check-special, check-pad, wave-1 bot, a whole run to game over and Play Again; no console errors. On the next publish: issues #5 and #6 close, and the art sheet needs the venom/rattle icons, the two sounds and the redrawn badges added to its manifest. Spent $5.14 of $30.
