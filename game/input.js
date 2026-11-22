@@ -240,7 +240,9 @@ const Pad = {
 
     setId(id) {
         this.id = id || '';
-        const fam = /054c|dualsense|dualshock|playstation|wireless controller/i.test(this.id) ? 'ps'
+        // Xbox first: "Xbox Wireless Controller" would also match PlayStation's "wireless controller".
+        const fam = /045e|xbox|xinput/i.test(this.id) ? 'xbox'
+            : /054c|dualsense|dualshock|playstation|wireless controller/i.test(this.id) ? 'ps'
             : /057e|pro controller|joy-con/i.test(this.id) ? 'nintendo' : 'xbox';
         if (fam !== this.family) {
             this.family = fam;

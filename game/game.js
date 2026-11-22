@@ -1657,7 +1657,7 @@ function layoutTitle(W, H, dpr) {
     c.style.width = W + 'px';
     c.style.height = H + 'px';
     // In portrait the frame is the middle 760 px (the snakes stay beside the logo).
-    const frameW = view.portrait ? 760 : 1200;
+    const frameW = view.portrait ? 860 : 1200;
     const s = Math.min(W / frameW, (H * 0.62) / 330);
     titleView.scale = s;
     titleView.frameW = frameW;
@@ -3112,6 +3112,7 @@ function setupMenus() {
         click();
         ins.classList.add('expanded');
         updateReportButtons();
+        updateHints();
     });
     $('closeInstructions').addEventListener('click', (e) => {
         e.stopPropagation();
