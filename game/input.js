@@ -298,6 +298,8 @@ const Pad = {
             if (!this.seen) { this.seen = true; document.body.classList.add('pad-seen'); }
             Input.setLast('gamepad');
         }
+        // Start or Create asks for sound (the line about a key or click shows only then).
+        if (edges.includes(8) || edges.includes(9)) Game.padAskedSound?.();
         this.prev = now;
         this.held = now.map((v, i) => v && !this.blocked.has(i));
 

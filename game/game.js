@@ -639,10 +639,15 @@ class Snake extends Entity {
         }
 
         // Double jump: was the snake already in the air when this tick began?
-        this.airborneAtStart = !this.onGround && !this.inWater && this.state === 'idle';
+        // Above a pad that's anything off the ground; over the water it's a water
+        // jump once it has cleared the surface it swims at (a water jump never
+        // rises out of the inWater band, so inWater alone can't tell).
+        this.airborneAtStart = !this.onGround && this.state === 'idle' &&
+            (!this.inWater || (this.waterJump && this.y + this.height <= CONFIG.WATER_LEVEL + 50 - CONFIG.WATER_CLEAR));
 
         super.update();
-        if (this.onGround || this.inWater) this.airJumpUsed = false;
+        if (this.onGround) this.waterJump = false;
+        if (this.onGround || (this.inWater && !this.waterJump)) this.airJumpUsed = false;
 
         // Splash and land sounds: only the snake's own changes, at most every 10 ticks.
         if (this.started) {
@@ -730,13 +735,14 @@ class Snake extends Entity {
                     this.vy = -CONFIG.WATER_JUMP;
                 }
                 createSplash(this.x + this.width / 2, this.y + this.height);
+                this.waterJump = true;
             } else {
                 this.vy = -CONFIG.PLAYER_JUMP;
             }
             this.onGround = false;
             AudioEngine.play('jump');
         } else if (playerInput.jumpPressed && hasPower('doublejump') && this.airborneAtStart &&
-                   !this.onGround && !this.inWater && !this.airJumpUsed) {
+                   !this.onGround && !this.airJumpUsed) {
             // Double jump: a fresh press in the air, once per airborne spell.
             this.airJumpUsed = true;
             this.vy = -CONFIG.PLAYER_JUMP;
@@ -1763,7 +1769,7 @@ function onAttackHit(enemy, killed, points, combo) {
     a.popup.x = x;
     a.popup.y = y;
     a.popup.life = 45;
-    a.popup.text = `+${a.score}` + (combo > 1 ? ` ×${combo}` : '');
+    a.popup.text = `+${fmt(a.score)}` + (combo > 1 ? ` ×${fmt(combo)}` : '');
 }
 
 function onComboChange(before, after) {
@@ -2291,6 +2297,7 @@ const Game = {
         else pauseGame('user');
     },
     toggleMute(source) { audioManager.toggle(source); },
+    padAskedSound() { if (!audioManager.padAsked) { audioManager.padAsked = true; showSoundHint(); } },
     onPadDisconnected() {
         if (Input.last !== 'gamepad') return;
         if (game.screen === 'game' && game.running) {
@@ -2501,16 +2508,39 @@ function layoutTitle(W, H, dpr) {
     titleView.ox = (W - 1200 * s) / 2;
     const logoH = (-10 + 461 * (922 / 1383)) * s;
     titleView.oy = 0;
+    // Upright, the snakes stand in a row under the logo: the buttons go below them.
+    const topH = view.portrait ? titleSlots().rowBottom * s : logoH;
     if (view.portrait) {
         // Upright: the logo, snakes and buttons sit together in the middle.
         const ov = document.querySelector('#titleScreen .title-overlay');
         const ovH = ov && ov.offsetHeight ? ov.offsetHeight : 260;
-        titleView.oy = Math.max(8, Math.round((H - (logoH + 12 + ovH)) / 2 - H * 0.04));
+        titleView.oy = Math.max(8, Math.round((H - (topH + 12 + ovH)) / 2 - H * 0.04));
     }
-    const logoBottom = titleView.oy + logoH;
+    const logoBottom = titleView.oy + topH;
     document.documentElement.style.setProperty('--logo-bottom', Math.round(logoBottom) + 'px');
     game.titleCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     game.titleCtx.imageSmoothingQuality = 'high';
+}
+
+// Where the two title snakes stand, in frame units. Wide screens: either side
+// of the logo (as the original). Upright: a row under the logo, each about
+// 84 px tall on screen, with a 13 px label. `w` is the drawn width, `hw`/`hh`
+// the size the tap target is built from, `m` scales the selection box and label.
+function titleSlots() {
+    const cx = CONFIG.CANVAS_WIDTH / 2;
+    if (!view.portrait) {
+        return { m: 1, rowBottom: null, byHeight: false, hop: 1,
+            left: { x: 270, y: 195, w: 66, hw: 70, hh: 70 },
+            right: { x: CONFIG.CANVAS_WIDTH - 270, y: 195, w: 98, hw: 98, hh: 98 } };
+    }
+    const u = 1 / titleView.scale;
+    const logoBottom = -10 + 461 * (922 / 1383);
+    const h = 84 * u;
+    const y = logoBottom + 36 * u + h / 2;
+    // Fixed height (the jump pose is tall and thin) and a smaller hop, so they never leap into the logo.
+    return { m: (13 * u) / 16, rowBottom: y + h / 2 + 12 * u, byHeight: true, hop: 0.35,
+        left: { x: cx - 92 * u, y, w: 73 * u, hw: 73 * u, hh: h },
+        right: { x: cx + 92 * u, y, w: 108 * u, hw: 108 * u, hh: h } };
 }
 
 function titleToFrame(clientX, clientY) {
@@ -2542,21 +2572,22 @@ function drawTitleScreen() {
     ctx.translate(titleView.ox, titleView.oy);
     ctx.scale(titleView.scale, titleView.scale);
 
+    const slots = titleSlots();
     // Draw left snake (Jade)
     const leftSprite = game.titleSnakes.left.jumping ?
         assets.get('jade_jumping') : assets.get('jade_idle');
     if (leftSprite && leftSprite.complete) {
-        const snakeSize = 66;
-        const snakeX = 270;
-        const snakeY = 195 + game.titleSnakes.left.y;
+        const snakeSize = slots.left.w;
+        const snakeX = slots.left.x;
+        const snakeY = slots.left.y + game.titleSnakes.left.y * slots.hop;
         const aspect = leftSprite.width / leftSprite.height;
-        const width = snakeSize;
-        const height = width / aspect;
+        const height = slots.byHeight ? slots.left.hh : snakeSize / aspect;
+        const width = height * aspect;
         ctx.drawImage(leftSprite, snakeX - width/2, snakeY - height/2, width, height);
 
         // Selection indicator for Jade
         if (game.titleSnakes.left.selected) {
-            drawSelection(ctx, snakeX, snakeY, width, height, '#4CAF50', 'JADE');
+            drawSelection(ctx, snakeX, snakeY, width, height, '#4CAF50', 'JADE', slots.m);
         }
     }
 
@@ -2574,12 +2605,12 @@ function drawTitleScreen() {
     const rightSprite = game.titleSnakes.right.jumping ?
         assets.get('blaze_jumping') : assets.get('blaze_idle');
     if (rightSprite && rightSprite.complete) {
-        const snakeSize = 98;
-        const snakeX = CONFIG.CANVAS_WIDTH - 270;
-        const snakeY = 195 + game.titleSnakes.right.y;
+        const snakeSize = slots.right.w;
+        const snakeX = slots.right.x;
+        const snakeY = slots.right.y + game.titleSnakes.right.y * slots.hop;
         const aspect = rightSprite.width / rightSprite.height;
-        const width = snakeSize;
-        const height = width / aspect;
+        const height = slots.byHeight ? slots.right.hh : snakeSize / aspect;
+        const width = height * aspect;
 
         // Flip horizontally to face left
         ctx.save();
@@ -2590,32 +2621,32 @@ function drawTitleScreen() {
 
         // Selection indicator for Blaze
         if (game.titleSnakes.right.selected) {
-            drawSelection(ctx, snakeX, snakeY, width, height, '#FF9800', 'BLAZE');
+            drawSelection(ctx, snakeX, snakeY, width, height, '#FF9800', 'BLAZE', slots.m);
         }
     }
     ctx.restore();
 }
 
-function drawSelection(ctx, x, y, width, height, color, name) {
+function drawSelection(ctx, x, y, width, height, color, name, m = 1) {
     ctx.save();
     ctx.strokeStyle = color;
     ctx.shadowColor = color;
     ctx.shadowBlur = 15;
-    ctx.lineWidth = 4;
-    ctx.strokeRect(x - width/2 - 5, y - height/2 - 5, width + 10, height + 10);
+    ctx.lineWidth = 4 * m;
+    ctx.strokeRect(x - width/2 - 5 * m, y - height/2 - 5 * m, width + 10 * m, height + 10 * m);
     ctx.shadowBlur = 0;
     ctx.fillStyle = '#FFD700';
-    ctx.font = 'bold 16px "Courier New", monospace';
+    ctx.font = `bold ${16 * m}px "Courier New", monospace`;
     ctx.textAlign = 'center';
     // Little pixel arrows either side of the name (no ▼ glyph needed)
-    const ty = y - height/2 - 15;
+    const ty = y - height/2 - 15 * m;
     ctx.fillText(name, x, ty);
-    const tw = ctx.measureText(name).width / 2 + 10;
+    const tw = ctx.measureText(name).width / 2 + 10 * m;
     for (const dx of [-tw, tw]) {
         ctx.beginPath();
-        ctx.moveTo(x + dx - 5, ty - 10);
-        ctx.lineTo(x + dx + 5, ty - 10);
-        ctx.lineTo(x + dx, ty - 3);
+        ctx.moveTo(x + dx - 5 * m, ty - 10 * m);
+        ctx.lineTo(x + dx + 5 * m, ty - 10 * m);
+        ctx.lineTo(x + dx, ty - 3 * m);
         ctx.closePath();
         ctx.fill();
     }
@@ -2845,15 +2876,18 @@ function setupControls() {
         if (e.target.closest('button') || e.target.closest('#instructions') || e.target.closest('.title-panel')) return;
         const p = titleToFrame(e.clientX, e.clientY);
         // At least 44 CSS px each way (more on big screens), whatever the title's scale.
-        const half = (size) => Math.max(size / 2 + 10, 26 / titleView.scale);
-        const hit = (cx, cy, size) => Math.abs(p.x - cx) <= half(size) && Math.abs(p.y - cy) <= half(size);
-        if (hit(270, 195, 70)) { selectSnake('green'); return; }
-        if (hit(CONFIG.CANVAS_WIDTH - 270, 195, 98)) { selectSnake('orange'); return; }
+        const sl = titleSlots();
+        const half = (size) => Math.max(size / 2 + 10 * sl.m, 26 / titleView.scale);
+        const hit = (t) => Math.abs(p.x - t.x) <= half(t.hw) && Math.abs(p.y - t.y) <= half(t.hh);
+        if (hit(sl.left)) { selectSnake('green'); return; }
+        if (hit(sl.right)) { selectSnake('orange'); return; }
         makeTitleSnakesJump();
     });
     titleScreen.addEventListener('mousemove', (e) => {
         const p = titleToFrame(e.clientX, e.clientY);
-        const over = (Math.abs(p.x - 270) < 45 || Math.abs(p.x - (CONFIG.CANVAS_WIDTH - 270)) < 60) && Math.abs(p.y - 195) < 60;
+        const sl = titleSlots();
+        const over = (Math.abs(p.x - sl.left.x) < sl.left.hw / 2 + 10 * sl.m || Math.abs(p.x - sl.right.x) < sl.right.hw / 2 + 11 * sl.m) &&
+            Math.abs(p.y - sl.left.y) < Math.max(60 * sl.m, sl.left.hh / 2 + 12 * sl.m);
         game.titleCanvas.style.cursor = over ? 'pointer' : 'default';
     });
 }
@@ -3710,7 +3744,9 @@ function updateHUD() {
 function updateBonusHUD() {
     const b = game.bonus, hud = game.hudElements, last = hud.last;
     if (!hud.bonusTimer) return;
-    const show = !!b && b.active;
+    // The cleared wave's frozen bar hides in the breather: by then the HUD
+    // already names the next wave, and the bar isn't that wave's.
+    const show = !!b && b.active && !(b.stopped && game.waveTransitioning);
     if (last.btShow !== show) { last.btShow = show; hud.bonusTimer.hidden = !show; }
     if (!show) return;
     const frac = b.limit > 0 ? Math.max(0, b.ticks / (b.limit * 60)) : 0;
@@ -4040,6 +4076,7 @@ const audioManager = {
     volumeMenu: null,
     longPressTimer: null,
     wantsSound: false,      // someone asked for sound before a gesture allowed it
+    padAsked: false,        // Start or Create was pressed on a pad (design: the sound line shows only then)
 
     init() {
         const d = Save.data;
@@ -4134,7 +4171,7 @@ const audioManager = {
 
 function showSoundHint() {
     // Keys and clicks unlock sound themselves; only a controller player needs telling.
-    const need = needsGestureForSound() && Input.last === 'gamepad';
+    const need = needsGestureForSound() && Input.last === 'gamepad' && audioManager.padAsked;
     document.getElementById('soundHintTitle').hidden = !need;
     document.getElementById('soundHintPause').hidden = !need;
 }

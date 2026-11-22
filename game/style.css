@@ -1862,3 +1862,28 @@ body.touch-mode .wave-info:has(.bonus-timer:not([hidden])) #waveNumber,
 body.touch-mode .wave-info:has(.bonus-timer:not([hidden])) #enemyCount { line-height: 1.1; }
 body.touch-mode .bt-bar { height: 4px; }
 body.touch-mode .bt-secs { font-size: 0.7rem; line-height: 1; }
+
+/* Desktop and controller: the panel never changes width when a power-up starts or ends
+   (fixed health column, fixed power-chip slot with the name truncated if it ever runs long) */
+body:not(.touch-mode) .hud-top { width: 240px; }
+body:not(.touch-mode) .hud-info { flex: 0 0 170px; width: 170px; }
+body:not(.touch-mode) .health-bar { width: 170px; box-sizing: border-box; }
+.hud-chips .power-chip { width: 152px; flex: 0 0 152px; min-width: 0; }
+.hud-chips .pc-name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* The bonus-timer tip's stopwatch, drawn in code (same size as the other tip icons) */
+.tip-timer { width: 1.3em; height: 1.3em; vertical-align: middle; display: inline-block; filter: drop-shadow(0 0 1px #1d3a1f); }
+@media (max-height: 420px) and (min-width: 600px) {
+    #instructions .instructions-content > .tips .tip-timer { width: 1.15em; height: 1.15em; vertical-align: -0.2em; }
+}
+/* How to Play with the bonus-timer tip and every key: tighter rows on short windows (800x600) */
+@media (max-height: 640px) and (min-width: 600px) {
+    #instructions .ctl-grid { row-gap: 3px; margin: 4px auto; }
+    #instructions h3 { margin: 6px 0 2px; }
+    #instructions .tips p { margin: 3px 0; line-height: 1.35; }
+}
+/* Short landscape phones: a wider tips column, so most tips stay on one line */
+@media (max-height: 420px) and (min-width: 600px) {
+    .instructions-content { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); column-gap: 20px; }
+    #instructions .instructions-content > .tips p { line-height: 1.2; margin: 2px 0; }
+    #instructions .instructions-content > p:first-child { margin: 2px 0; }
+}

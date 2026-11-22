@@ -12,8 +12,8 @@ Pick Jade or Blaze and hold a swamp full of bobbing lily pads against ever-bigge
 
 | | |
 |---|---|
-| ![Wave 2: a hundred frogs pour into the swamp](media/screenshots/swarm.png) | ![Playing on a phone held sideways, with the stick and the Roll and Whip buttons](media/screenshots/phone.png) |
-| **Wave 2.** Five frogs become a hundred. Then 150, 200… up to 2,000 at once. Poison dart frogs arrive at wave 4, boss frogs at wave 6. | **On a phone.** Hold it sideways: the swamp fills the screen, a stick appears wherever your left thumb lands, and Roll and Whip sit under your right. |
+| ![Wave 2: a hundred frogs pour into the swamp](media/screenshots/swarm.png) | ![Playing on a phone held sideways, with the stick and the Venom, Roll and Whip buttons](media/screenshots/phone.png) |
+| **Wave 2.** Five frogs become a hundred. Then 150, 200… up to 2,000 at once. Poison dart frogs arrive at wave 4, boss frogs at wave 6. | **On a phone.** Hold it sideways: the swamp fills the screen, a stick appears wherever your left thumb lands, and the special move, Roll and Whip sit under your right. |
 | ![The game over screen with the frog parade](media/screenshots/gameover.png) | ![Pause menu with PlayStation button prompts](media/screenshots/controller.png) |
 | **The parade.** Every frog you beat hops across the game-over screen. Share a link to your result, and see your best. | **With a controller.** Plug in a PS5 controller (USB or Bluetooth) and press any button. Xbox and Switch controllers work too. |
 
@@ -26,6 +26,7 @@ Pick Jade or Blaze and hold a swamp full of bobbing lily pads against ever-bigge
 | Drop through a pad | ↓ or S | d-pad down | pull the stick down |
 | Roll | 0, Z or J | □ / X, or R1 | Roll button |
 | Whip | 1, X or K | ○ / B, or R2 | Whip button |
+| Special move | C or 2 | △ / Y | the Venom or Rattle button, left of Roll |
 | Pause | P or Esc | Options / Menu | pause button |
 | Mute | M or the speaker | Create / View | the speaker |
 
@@ -35,6 +36,10 @@ Pick Jade or Blaze and hold a swamp full of bobbing lily pads against ever-bigge
 - On a phone you can add it to your home screen (Share → Add to Home Screen on iPhone, Install on Android) to play full screen, even offline.
 
 Every 40 frogs you beat drop a heart (+10 health), and from wave 2 one gold frog a wave drops a power-up for 12 seconds: **Long roll**, **Shell** (blocks 3 hits), **Mega whip** (hits all around you) or, rarely, **Double jump** (jump again in mid-air). Clear every frog to bring the next, bigger wave. Each cleared wave gives you back half the health it cost (all of it, if that leaves you near full), but the swarm keeps growing, so sooner or later it gets you: then it's your score, the waves you cleared, a tally of every frog, and the parade. Your best score is saved.
+
+Each snake has a **special move** that recharges slowly, so you fight normally while you wait for it. Jade's **venom spit** hits a cone in front of her for light damage, and for 4 seconds the frogs it touches move and bite slower and weaker; it's ready about every 16 seconds. Blaze's **rattle** makes nearby frogs flee and stop biting for 2 seconds, and knocks frogs off his own pad into the water; it's ready about every 10 seconds. A ring on the button fills while it recharges.
+
+From wave 3, a **bonus timer** runs under the wave counter. Clear the wave before it runs out for a time bonus, points for every second left. Running out costs nothing.
 
 ### Scoring
 
@@ -68,7 +73,7 @@ gamegen surveyed the original, planned the finish with review agents, built it, 
 - **Phones:** a big landscape arena, a floating stick with Roll and Whip buttons that stay out of the action, and a "turn your phone" hint in portrait.
 - **Sound:** every action got a sound effect, made with [audiogen](https://github.com/zeveck/audiogen) (ElevenLabs): the whip, the roll, the frog croaks, the splash, the wave horn, and the game over "wah-wah ba-dum-tss". The original music now loops seamlessly.
 - **Controller:** PS5, Xbox and Switch controllers work, with their own button symbols.
-- **Then, from the designers' GitHub issues:** the whip now cracks instead of slurping (#1); you heal between waves (#2); frogs drop hearts and a gold frog drops power-ups (#3); and Jade looks more like a cobra when she swims and rolls, Blaze's whip pose has its eye back, and both snakes wiggle as they swim (#4).
+- **Then, from the designers' GitHub issues:** the whip now cracks instead of slurping (#1); you heal between waves (#2); frogs drop hearts and a gold frog drops power-ups (#3); Jade looks more like a cobra when she swims and rolls, Blaze's whip pose has its eye back, and both snakes wiggle as they swim (#4); each snake got a special move, Jade's venom spit and Blaze's rattle (#5); and from wave 3 a bonus timer pays for every second left when you clear a wave (#6).
 - **Under the hood:** a steady 60 updates a second on any screen, so a fast monitor no longer speeds the game up. Images are 90% smaller, so phones load it fast. The game installs as an app and plays offline. It also saves your best score.
 - **Code-drawn extras:** the touch-button icons, the app icon and the turn-your-phone picture were made in code from the designers' own sprites.
 

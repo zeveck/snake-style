@@ -12,6 +12,7 @@ const CONFIG = {
     PLAYER_SPEED: 5,
     PLAYER_JUMP: 12,
     WATER_JUMP: 6,
+    WATER_CLEAR: 10,      // px a water jump must rise off the swim line before a double jump counts
     COMBO_TIMEOUT: 2000,
     PARTICLE_POOL_SIZE: 500,
     PARTICLE_MAX_ACTIVE: 2000,
