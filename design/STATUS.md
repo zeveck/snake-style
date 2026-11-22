@@ -19,6 +19,7 @@
 15. "This page isn't meant to be public public, just accessible."
 16. "The key was being consistent."
 17. `/gamegen --continue https://github.com/zeveck/snake-style/tree/main/design --budget 30 --controller --feeback on` (run in a dev container at /workspaces/gg-test4; `--controller` read as `--gamepad`, `--feeback on` as `--feedback on`)
+18. `/gamegen --publish --no-confirm`
 
 ## Settings
 
@@ -59,6 +60,7 @@
 - [x] Play-test: 48 screenshots at 4 sizes, scanner clean, 0 flashes, wave-1 replayed twice, whole run to game over by keys and by touch, offline on stamped build; 12 look fixes in progress
 - [x] Final review: bug hunter (3 fixed, c2ca170), play-test look fixes (12, ca6b2bc), playtester ("fun and frantic, ready to ship"; 3 to fix; health refill left as a suggestion: balance is the person's)
 - [x] Polish pass: 12 polish + 3 playtester findings fixed (2078f5f): player marker in swarms, default snake highlight + choose hint, sound hint for returning pad players, one dialog style, shared-result heading, parade 1x/2x/3x, Android rotation text, compact game-over chips; every screen re-shot, scanner clean, wave-1 bot + pad run pass
+- [x] Published (request 18): https://snakestyle.synapticnoise.com/ from the private repo zeveck/snake-style (Pages workflow, GoDaddy CNAME added, HTTPS on), live-checked on desktop and phone; added to the top of synapticnoise.com (gallery 043e1a9); plans card "Published" with Play link. Report a bug: no button (private repo). GitHub preview image: not asked (private repo). Title-screen GitHub link left out: the repo is private.
 - [x] Wrap up: README (their content + making-of), social card, GitHub preview (media/github-social.jpg: upload by hand), Pages workflow, media/screenshots
 
 ## Plans page
@@ -71,4 +73,4 @@ https://claude.ai/artifact/6WvSHWnyusdMWQWUR3sM6J (slug 2cab3196-5508-4464-998e-
 
 ## Where things stand
 
-Request 17: finished (built, play-tested, reviewed, polished). Spent $2.04 of $30 (13 sound effects; everything else made in code). Not yet published; the repo stays private, so Report a bug stays hidden until it's public. Plans card updated to "Built" with the social card picture, plan files refreshed (gallery commit 58c249c). Left as ideas for the person: a little health back between waves (runs tend to end at wave 4); the parade over the version label is fine.
+Published at https://snakestyle.synapticnoise.com/ (request 18). Updating later: `/gamegen --change …` then `/gamegen --publish`. Spent $2.04 of $30.
