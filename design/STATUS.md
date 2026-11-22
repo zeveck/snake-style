@@ -23,6 +23,8 @@
 19. `/gamegen --fix #1 #2`
     - #1: Whip sound effect (https://github.com/zeveck/snake-style/issues/1)
     - #2: Healing (https://github.com/zeveck/snake-style/issues/2)
+20. `/gamegen --art-sheet --publish`
+21. "Yes"
 
 ## Settings
 
