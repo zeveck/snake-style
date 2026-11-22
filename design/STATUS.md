@@ -94,4 +94,4 @@ https://claude.ai/artifact/6WvSHWnyusdMWQWUR3sM6J (slug 2cab3196-5508-4464-998e-
 
 ## Where things stand
 
-Request 29 (special moves): design + review, 2 sounds, button icons in code, build, balance runs. Budget for this change: $20.
+#5 special moves (e990875; venom cooldown tuned to 16 s) and #6 bonus timer (f60fe9f; 10,000 points per second left, limits 20 + 10·√(frogs/100) s from wave 3) built and checked, not published. Now: the sweep (fresh agent, whole game, all sizes, keys/touch/pad), then fixes, README for #5/#6, report. Publish only when asked. Spent $5.14 of $30.
