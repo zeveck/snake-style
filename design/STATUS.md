@@ -63,7 +63,7 @@
 
 ## Plans page
 
-Plans page: yes. Card "Planned" on https://synapticnoise.com/plans/: Plan -> https://github.com/zeveck/snake-style/tree/main/design (private: opens for the person, which they said is fine; consistent with the other cards), Design -> https://synapticnoise.com/plans/snake-style/. The plans page is meant to be reachable by link, not advertised. Plan files also copied to the gallery at plans/snake-style/ (the Design page and its linked files). Gallery commit 6317777. Update the card to "Built" / "Published" later.
+Plans page: yes. Card "Built" (was "Planned") on https://synapticnoise.com/plans/: Plan -> https://github.com/zeveck/snake-style/tree/main/design (private: opens for the person, which they said is fine; consistent with the other cards), Design -> https://synapticnoise.com/plans/snake-style/. The plans page is meant to be reachable by link, not advertised. Plan files also copied to the gallery at plans/snake-style/ (the Design page and its linked files). Gallery commit 6317777. Update the card to "Built" / "Published" later.
 
 ## Design shared
 
@@ -71,4 +71,4 @@ https://claude.ai/artifact/6WvSHWnyusdMWQWUR3sM6J (slug 2cab3196-5508-4464-998e-
 
 ## Where things stand
 
-Request 17: finished (built, play-tested, reviewed, polished). Spent $2.04 of $30 (13 sound effects; everything else made in code). Not yet published; the repo stays private, so Report a bug stays hidden until it's public. Plans card still says "Planned": update to "Built" (plans.md) with the person's OK, since it pushes to the gallery repo. Left as ideas for the person: a little health back between waves (runs tend to end at wave 4); the parade over the version label is fine.
+Request 17: finished (built, play-tested, reviewed, polished). Spent $2.04 of $30 (13 sound effects; everything else made in code). Not yet published; the repo stays private, so Report a bug stays hidden until it's public. Plans card updated to "Built" with the social card picture, plan files refreshed (gallery commit 58c249c). Left as ideas for the person: a little health back between waves (runs tend to end at wave 4); the parade over the version label is fine.
