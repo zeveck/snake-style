@@ -41,6 +41,7 @@
 31. "No, the bonus timers should probably start with Wave 3?" → #6 decided: no timer on waves 1–2; timers from wave 3 on.
 32. "The bonus should be for how much time left, but you should probably be given more time as the wave gets harder." → #6 decided: bonus = points per second left (no extra wave multiplier); each wave's time limit grows with its difficulty, set per wave from measured clear times so every wave is about equally tight.
 33. "Sounds good. When all that is in have an agent do a sweep pass to make sure everything is looking good/complete." → plan: finish #5, build #6, then a fresh sweep agent (whole game, all sizes, keys/touch/pad), fix what it finds, report; publish only when asked.
+34. `/gamegen --publish`
 
 ## Settings
 
