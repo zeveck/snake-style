@@ -155,8 +155,9 @@ const Music = {
             const cfg = CONFIG.MUSIC[id];
             const els = [0, 1].map(() => {
                 const a = new Audio();
-                a.preload = 'auto';
-                a.src = cfg.src;
+                // Nothing downloads until the track is wanted (keeps the first load light).
+                a.preload = 'none';
+                a.dataset.src = cfg.src;
                 a.crossOrigin = 'anonymous';
                 return a;
             });
@@ -187,6 +188,7 @@ const Music = {
     // iPhones only let an element play later if it was started from a gesture.
     unlockElements() {
         for (const t of Object.values(this.tracks)) {
+            this.ensureSrc(t);
             for (const el of t.els) {
                 if (this.current === t.id && this.playing) continue;
                 const was = el.muted;
@@ -207,9 +209,14 @@ const Music = {
         this.start();
     },
 
+    ensureSrc(t) {
+        for (const el of t.els) if (!el.getAttribute('src')) { el.preload = 'auto'; el.src = el.dataset.src; }
+    },
+
     start() {
         const t = this.tracks[this.current];
         if (!t || AudioEngine.muted || !AudioEngine.unlocked) { this.playing = false; return; }
+        this.ensureSrc(t);
         t.active = 0;
         t.prepared = false;
         t.fading = false;

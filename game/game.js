@@ -119,10 +119,15 @@ const assets = {
         'ui_combo_star': 'graphics/ui_combo_star.png',
     },
 
-    load(callback) {
+    // The title's own pictures first (onTitle), then everything else (callback).
+    critical: ['title_background', 'logo_title', 'jade_idle', 'jade_jumping', 'blaze_idle', 'blaze_jumping'],
+
+    load(callback, onTitle) {
         this.total = Object.keys(this.manifest).length;
         this.loaded = 0;
         this.failed = 0;
+        let titleLeft = this.critical.length;
+        let started = false;
 
         const checkComplete = () => {
             if (this.loaded + this.failed === this.total && callback) {
@@ -133,21 +138,24 @@ const assets = {
                 callback();
             }
         };
-
-        for (const [key, path] of Object.entries(this.manifest)) {
+        const one = (key, path) => {
             const img = new Image();
-            img.onload = () => {
-                this.loaded++;
+            const done = (ok) => {
+                if (ok) this.loaded++; else { console.error(`Failed to load image: ${path}`); this.failed++; }
+                if (this.critical.includes(key) && --titleLeft === 0) { onTitle && onTitle(); startRest(); }
                 checkComplete();
             };
-            img.onerror = () => {
-                console.error(`Failed to load image: ${path}`);
-                this.failed++;
-                checkComplete();
-            };
+            img.onload = () => done(true);
+            img.onerror = () => done(false);
             img.src = path;
             this.images[key] = img;
-        }
+        };
+        const startRest = () => {
+            if (started) return;
+            started = true;
+            for (const [key, path] of Object.entries(this.manifest)) if (!this.critical.includes(key)) one(key, path);
+        };
+        for (const key of this.critical) one(key, this.manifest[key]);
     },
 
     get(key) {
@@ -1545,11 +1553,8 @@ function initGame() {
         last: {},
     };
 
-    // Show loading message
-    const startBtn = document.getElementById('startBtn');
-    const originalText = startBtn.textContent;
-    startBtn.textContent = 'Loading...';
-    startBtn.disabled = true;
+    // Start looks ready as soon as the title shows; a press before the rest of
+    // the pictures are in waits for them (nothing on screen changes meanwhile).
 
     setupControls();
     audioManager.init();
@@ -1559,11 +1564,20 @@ function initGame() {
     Input.listeners.add(() => { PadGlyph.refresh(); updateHints(); });
     updateHints();
 
-    // Load all assets first
+    // The title shows as soon as its own pictures are in; Start waits for the rest.
+    const showTitle = () => {
+        if (parseGameOverURL()) return;
+        createLilyPads();
+        game.selectedSnakeId = null;
+        showBest();
+        setScreen('title');
+        document.body.classList.add('ready');
+        startLoop();
+    };
     assets.load(() => {
         // Assets loaded successfully
-        startBtn.textContent = originalText;
-        startBtn.disabled = false;
+        game.assetsReady = true;
+        if (game.pendingStart) { game.pendingStart = false; startGame(); }
         if (assets.failed === 0) {
             console.log('All assets loaded successfully!');
         } else {
@@ -1584,16 +1598,10 @@ function initGame() {
             populateFromURL(urlData);
             game.isSharedResult = true;
             gameOver(true);
-        } else {
-            // Create initial lily pads
-            createLilyPads();
-            game.selectedSnakeId = null;
-            showBest();
-            setScreen('title');
         }
         document.body.classList.add('ready');
-        startLoop();
-    });
+        if (!loop.raf) startLoop();
+    }, showTitle);
 }
 
 // ---------- Layout ----------
@@ -1920,8 +1928,7 @@ function setupControls() {
         // Start game with Enter on title screen or game over screen
         if (e.key === 'Enter' && !e.repeat) {
             if (game.screen === 'title' && !game.running && Game.focusLayer() === 'title') {
-                const startBtn = document.getElementById('startBtn');
-                if (!startBtn.disabled) startBtn.click();
+                document.getElementById('startBtn').click();
             } else if (game.screen === 'gameover') {
                 const restartBtn = document.getElementById('restartBtn');
                 if (restartBtn && restartBtn.offsetParent !== null && gameOverReady()) restartBtn.click();
@@ -3031,6 +3038,7 @@ function setupMenus() {
     $('startBtn').addEventListener('click', () => {
         click();
         if (!game.selectedSnakeId) game.selectedSnakeId = Save.data.lastSnake || 'green';
+        if (!game.assetsReady) { game.pendingStart = true; return; }
         startGame();
     });
     $('titleSettingsBtn').addEventListener('click', (e) => openSettings(e.currentTarget));
