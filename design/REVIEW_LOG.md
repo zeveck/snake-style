@@ -128,3 +128,16 @@ Added for request 17 (`--controller` → gamepad, `--feeback on` → feedback on
 | Hint for hop + attack with R1/R2 | Player | nice | Applied (cheap) |
 
 Converged: no open must-fix or should-fix.
+
+## Round 4 (2026-11-22): healing between waves (issue #2)
+
+One combined Player + Builder review of the change; all 6 findings applied by the lead (small, code-checked).
+
+| Finding | Severity | Outcome |
+|---|---|---|
+| No debug hooks to test the heal | should-fix | Applied: state() waveStartHealth/lastHeal; ?test setHealth, clearWave |
+| "+N" vs the 90 top-up ambiguous; jump at 21 damage | should-fix | Applied: N = actual gain; HEAL_FRACTION / HEAL_TOPUP_AT in config; worked examples |
+| Cliff moves from wave 4 to wave 5; state the target | should-fix | Applied: target "ends around wave 5–6" |
+| Where waveStartHealth is set / heal applied | should-fix | Applied: spawnWave/spawnMultiWave only; completion block, alive only |
+| Bar animation and pop-up colour need code | should-fix | Applied: existing 0.3 s slide + glow; pop-up colour, longer life, exempt from cap |
+| sfx_heal wiring and masking | nice | Applied: SFX list, fixed pitch, 12-tick delay |

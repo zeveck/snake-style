@@ -20,6 +20,9 @@
 16. "The key was being consistent."
 17. `/gamegen --continue https://github.com/zeveck/snake-style/tree/main/design --budget 30 --controller --feeback on` (run in a dev container at /workspaces/gg-test4; `--controller` read as `--gamepad`, `--feeback on` as `--feedback on`)
 18. `/gamegen --publish --no-confirm`
+19. `/gamegen --fix #1 #2`
+    - #1: Whip sound effect (https://github.com/zeveck/snake-style/issues/1)
+    - #2: Healing (https://github.com/zeveck/snake-style/issues/2)
 
 ## Settings
 
@@ -73,4 +76,4 @@ https://claude.ai/artifact/6WvSHWnyusdMWQWUR3sM6J (slug 2cab3196-5508-4464-998e-
 
 ## Where things stand
 
-Published at https://snakestyle.synapticnoise.com/ (request 18). Updating later: `/gamegen --change …` then `/gamegen --publish`. Spent $2.04 of $30.
+Request 19 (--fix #1 #2): done, not yet published. #1 whip crack (254f1bf); #2 healing between waves (half of the wave's loss, top up to full at 90+, green "+N", chime). Checked: heal amounts by test hooks (79→100 +21, 78→89 +11, 40→70, none, multiwave batch, death), sounds fire in play, wave-1 bot replay, a whole run with real keys to game over, Play Again resets. Issues close when pushed (/gamegen --publish). Spent $2.64 of $30. Next (request 20): art sheet, then publish.

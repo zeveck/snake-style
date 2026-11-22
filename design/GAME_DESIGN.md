@@ -154,8 +154,16 @@ One small fairness fix that keeps the balance: today every frog of a wave spawns
 
 The 2-second breather between waves becomes 120 ticks counted in the update (today it's a `setTimeout` that keeps running while paused).
 
+**Healing between waves (issue #2).** When a wave is cleared and the snake is alive, it heals half of the health it lost during that wave, rounded up: `half = ceil((waveStartHealth − health) × HEAL_FRACTION)` with `HEAL_FRACTION = 0.5`. If `health + half` is `HEAL_TOPUP_AT` (90) or more, it tops up to 100 instead ("near full" rounds up to full). Both numbers live in `config.js` to tune after play.
+- Examples: 100 → 79 heals to 100 (+21); 100 → 78 heals to 89 (+11); 60 → 40 heals to 50 (+10); no damage, no heal (no pop-up, no chime).
+- `game.waveStartHealth = player.health` is set at the top of `spawnWave()` and `spawnMultiWave()` only (`startGame()` goes through `spawnWave()`, so Play Again and `?wave=N` reset it). A `?multiwave` batch heals half of what the whole batch cost.
+- The heal is decided in the "Check wave completion" block, only if `!player.dead && health > 0` (dying on the last frog never heals). It lands 12 ticks after the last frog falls (inside the 120-tick breather), so it isn't lost under the last croak: health set, the bar's existing 0.3 s slide plus a ~20-tick green glow, a bright green #a6ff7a "+N" (outlined dark) above the snake where **N is what the bar actually gains**, living ~75 ticks and never pushed out by the 3-pop-up cap, and `sfx_heal` (fixed pitch).
+- Target: an average run now ends around wave 5–6 instead of wave 4 (each wave costs about half its damage). Wave counts and damage are unchanged.
+- Test hooks: `state()` adds `waveStartHealth` and `lastHeal`; under `?test`, `__game.setHealth(n)` and `__game.clearWave()` (kills every frog through the normal path).
+
 ## Win, lose and progress
 
+- Health: 100 at the start of a run; between waves you get back half of what that wave cost you (see "Healing between waves").
 - Lose: health 0, then the game-over screen with the parade (unchanged). The 1 s delay before it (today a `setTimeout` in `gameOver()`) becomes 60 ticks, cancelled by `startGame()`; Enter is ignored while the screen is still `game`.
 - No win: it's a score chase.
 - Saved (localStorage, key `snakeStyle`, versioned JSON): best score, best waves, the last snake picked, mute and volumes (the existing `snakeStyleAudioMuted` / `snakeStyleVolumes` keys are read once and moved in), and the portrait "play anyway" choice. Reads are wrapped so a bad value never breaks the game.
@@ -214,6 +222,7 @@ Swarm rules (one attack can hit dozens of frogs; feedback is per attack, not per
 | Wave start | swampy horn / bullfrog swell | the next wave starts (after the breather; no banner) |
 | Combo milestone | rising sparkle chime | combo reaches 5, 10, 20, then every +10 |
 | Game over | cheeky "wah-wah ba-dum-tss" | game-over screen opens |
+| Heal | soft rising "ting-ting" chime | the snake heals between waves (issue #2) |
 | New best | short cheerful fanfare | "New best!" flash |
 | UI tap | soft click | Start, Play Again, Return to Title, Share, Resume, How to play, parade replay/speed, snake select |
 

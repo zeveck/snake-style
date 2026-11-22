@@ -1664,3 +1664,9 @@ body.touch-mode.portrait[data-screen="game"] .wave-info { top: 54px; }
 .corner-link:hover, .corner-link:focus-visible { color: #f2d33a; text-decoration: underline; }
 body.ready[data-screen="title"] .corner-link { display: block; }
 @media (max-height: 420px), (max-width: 520px) { .corner-link { font-size: 0.7rem; } }
+
+/* Healing between waves: a short green glow on the health bar */
+.health-fill.healing {
+    background: linear-gradient(90deg, #7fe05a 0%, #6abf4b 100%);
+    box-shadow: 0 0 10px #7fe05a, inset 0 0 6px rgba(255, 255, 255, 0.6);
+}

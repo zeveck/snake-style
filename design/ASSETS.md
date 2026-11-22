@@ -1,6 +1,6 @@
 # Assets
 
-Budget: $30 (raised from $20 at build, request 17). Spent so far: **$2.52**.
+Budget: $30 (raised from $20 at build, request 17). Spent so far: **$2.64**.
 
 ## Original (kept, the person's own; cost $0)
 
@@ -56,8 +56,9 @@ All in `game/audio/sfx/sfx_<name>.mp3`, 128 kbps; prompt suffix ", cartoon video
 | sfx_combo | rising sparkle chime | 1 | $0.12 | 0.63 s |
 | sfx_best | short cheerful fanfare | 1 | $0.12 | 1.20 s |
 | sfx_click | soft wooden UI tick | 1 | $0.12 | 0.13 s, −24 tier |
+| sfx_heal | soft bright rising two-note chime, "ting-ting" (issue #2) | 1 | $0.12 | 0.71 s, −20 LUFS; C5 then G5 |
 
-**Sound total: $2.52** ($2.04 at build; $0.48 for the whip crack, issue #1).
+**Sound total: $2.64** ($2.04 at build; $0.60 for issues #1 and #2: four whip takes and the heal chime).
 
 ## Music (original tracks, re-encoded)
 

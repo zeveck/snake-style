@@ -36,6 +36,11 @@ const CONFIG = {
     TICK_MS: 1000 / 60,
     MAX_TICKS_PER_FRAME: 5,
     WAVE_BREATHER_TICKS: 120,   // 2 s between waves
+    // Healing between waves (issue #2): half of what the wave cost, rounded up;
+    // landing at HEAL_TOPUP_AT or more tops up to full.
+    HEAL_FRACTION: 0.5,
+    HEAL_TOPUP_AT: 90,
+    HEAL_DELAY_TICKS: 12,       // after the last frog falls, so the chime isn't lost under the croak
     DEATH_DELAY_TICKS: 60,      // 1 s before the game-over screen
     MARKER_MIN_FROGS: 20,       // a chevron marks the snake while more frogs than this are out
     SPAWN_SAFE_BAND: 100,       // frogs don't drop within this many px of the snake's centre

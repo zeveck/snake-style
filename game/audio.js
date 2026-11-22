@@ -7,11 +7,11 @@
 // gameplay 0.5) live in each track's gain.
 
 const SFX_FILES = ['whip', 'roll', 'hit', 'croak', 'splash', 'jump', 'hurt', 'wave',
-    'gameover', 'land', 'combo', 'best', 'click'];
+    'gameover', 'land', 'combo', 'best', 'click', 'heal'];
 // Never skipped; they duck the other effects by ~6 dB while they play.
 const SFX_PRIORITY = new Set(['hurt', 'wave', 'gameover', 'best']);
 // Pitch never varies for these.
-const SFX_FIXED_PITCH = new Set(['wave', 'gameover', 'best', 'click']);
+const SFX_FIXED_PITCH = new Set(['wave', 'gameover', 'best', 'click', 'heal']);
 const SFX_MAX_VOICES = { hit: 3, croak: 3 };
 const SFX_GAP_MS = 45;
 

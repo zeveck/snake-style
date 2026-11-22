@@ -278,6 +278,11 @@ const game = {
     waveTransitioning: false,  // Prevents multiple wave increments during delay
     waveTimer: 0,              // ticks left in the breather between waves
     pendingSpawn: null,        // what to spawn when the breather ends
+    waveStartHealth: 100,      // health when the current wave landed (healing, issue #2)
+    pendingHeal: 0,            // health to give back when healTimer runs out
+    healTimer: 0,
+    healGlow: 0,
+    lastHeal: 0,
     startingWave: 1,           // For ?wave=NUM param
     multiwaveTarget: null,     // For ?multiwave=NUM param
     multiwaveTriggered: false, // Has multiwave been spawned this game?
@@ -1417,7 +1422,10 @@ function onAttackHit(enemy, killed, points, combo) {
     }
     // One merged pop-up per attack, at most three on screen.
     if (!a.popup || !game.popups.includes(a.popup)) {
-        if (game.popups.length >= 3) game.popups.shift();
+        if (game.popups.length >= 3) {
+            const i = game.popups.findIndex(p => !p.keep);
+            game.popups.splice(i < 0 ? 0 : i, 1);
+        }
         a.popup = { x, y, life: 45, text: '' };
         game.popups.push(a.popup);
     }
@@ -2096,6 +2104,10 @@ function startGame() {
     game.pauseReason = null;
     game.countdown = 0;
     game.dyingTicks = 0;
+    game.pendingHeal = 0;
+    game.healTimer = 0;
+    game.healGlow = 0;
+    game.lastHeal = 0;
     game.hitPause = 0;
     game.shake = 0;
     game.waveTimer = 0;
@@ -2248,7 +2260,40 @@ function spawnX() {
     return x;
 }
 
+// Healing between waves (issue #2): half of what the wave cost, rounded up;
+// landing at HEAL_TOPUP_AT or more tops up to full. Decided when the wave is
+// cleared, applied HEAL_DELAY_TICKS later.
+function scheduleHeal() {
+    const p = game.player;
+    game.pendingHeal = 0;
+    if (!p || p.dead || p.health <= 0) return;
+    const lost = game.waveStartHealth - p.health;
+    if (lost <= 0) return;
+    let target = p.health + Math.ceil(lost * CONFIG.HEAL_FRACTION);
+    if (target >= CONFIG.HEAL_TOPUP_AT) target = p.maxHealth;
+    target = Math.min(p.maxHealth, target);
+    game.pendingHeal = target - p.health;
+    if (game.pendingHeal > 0) game.healTimer = CONFIG.HEAL_DELAY_TICKS;
+}
+
+function applyHeal() {
+    const p = game.player;
+    const gain = game.pendingHeal;
+    game.pendingHeal = 0;
+    if (!p || p.dead || gain <= 0) return;
+    p.health = Math.min(p.maxHealth, p.health + gain);
+    game.lastHeal = gain;
+    game.healGlow = 20;
+    if (game.popups.length >= 3) {
+        const i = game.popups.findIndex(q => !q.keep);
+        game.popups.splice(i < 0 ? 0 : i, 1);
+    }
+    game.popups.push({ x: p.x + p.width / 2, y: p.y - 20, life: 75, text: `+${gain}`, color: '#a6ff7a', keep: true });
+    AudioEngine.play('heal');
+}
+
 function spawnWave() {
+    if (game.player) game.waveStartHealth = game.player.health;
     const count = getWaveFrogCount(game.wave);
     for (let i = 0; i < count; i++) {
         const x = spawnX();
@@ -2263,6 +2308,7 @@ function spawnWave() {
 }
 
 function spawnMultiWave(fromWave, toWave) {
+    if (game.player) game.waveStartHealth = game.player.health;
     for (let w = fromWave; w <= toWave; w++) {
         const count = getWaveFrogCount(w);
         for (let i = 0; i < count; i++) {
@@ -2482,6 +2528,7 @@ function update() {
     if (game.enemies.length === 0 && game.running && !game.waveTransitioning) {
         game.waveTransitioning = true;
         game.waveTimer = CONFIG.WAVE_BREATHER_TICKS;
+        scheduleHeal();
 
         // Check if we should trigger multiwave
         const shouldTriggerMultiwave =
@@ -2508,6 +2555,10 @@ function update() {
         }
         document.getElementById('stickHint').classList.remove('visible');
     }
+
+    // Healing lands a few ticks after the last frog falls.
+    if (game.healTimer > 0 && --game.healTimer === 0) applyHeal();
+    if (game.healGlow > 0) game.healGlow--;
 
     // The breather between waves counts ticks (so pausing pauses it too).
     if (game.waveTimer > 0) {
@@ -2619,8 +2670,9 @@ function render(alpha = 1) {
             ctx.globalAlpha = Math.min(1, pu.life / 15);
             const x = Math.max(70, Math.min(CONFIG.CANVAS_WIDTH - 70, pu.x));
             const y = Math.max(30, pu.y - 10);
+            ctx.font = pu.keep ? 'bold 30px "Courier New", monospace' : 'bold 22px "Courier New", monospace';
             ctx.strokeText(pu.text, x, y);
-            ctx.fillStyle = '#f2d33a';
+            ctx.fillStyle = pu.color || '#f2d33a';
             ctx.fillText(pu.text, x, y);
         }
         ctx.globalAlpha = 1;
@@ -2696,6 +2748,7 @@ function updateHUD() {
     };
 
     set('health', hud.healthBar, 'width', game.player.health + '%');
+    set('healGlow', hud.healthBar, 'className', game.healGlow > 0 ? 'health-fill healing' : 'health-fill');
     set('combo', hud.comboDisplay, 'textContent', String(game.player.combo));
     if (game.player.variant) set('name', hud.playerName, 'textContent', game.player.variant.displayName);
 
@@ -3371,6 +3424,8 @@ window.__game = {
         score: game.score,
         best: Save.data.best.score,
         health: game.player ? game.player.health : null,
+        waveStartHealth: game.waveStartHealth,
+        lastHeal: game.lastHeal,
         snake: game.player ? game.player.variant.id : game.selectedSnakeId,
         player: game.player ? { x: Math.round(game.player.x), y: Math.round(game.player.y), state: game.player.state, onGround: game.player.onGround, inWater: game.player.inWater } : null,
         paused: game.paused,
@@ -3410,6 +3465,10 @@ window.__game = {
 };
 if (TEST_MODE) {
     window.__game.seekMusic = (t) => Music.seek(t);
+    // Set health without dying (healing tests).
+    window.__game.setHealth = (n) => { if (game.player) game.player.health = Math.max(1, Math.min(100, n | 0)); };
+    // Defeat every frog through the normal path, as if the snake had.
+    window.__game.clearWave = () => { game.enemies.forEach(f => { if (f.alive) f.takeDamage(f.health + 1); }); };
 }
 
 // Initialize when DOM is ready
