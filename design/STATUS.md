@@ -35,6 +35,8 @@
 26. `/gamegen --change make Jade's belly in her jumping and idle poses the same gold-yellow as her other poses without changing the pose too much as the graphics look good otherwise --publish --no-confirm`
 27. "Changes to art should have updated the art page? But we should probably make it consistent everywhere."
 28. `/gamegen --publish`
+29. `/gamegen --change give each snake a rare special move on a new button (C/2, △/Y, a third touch button) with its cooldown shown as a filling ring: Jade spits venom in a cone ahead (10 damage; frogs move and bite at half speed for 4 s, shown by a pulsing purple tint and drips; 12 s cooldown); Blaze rattles his tail (frogs nearby flee and can't bite for 2 s, frogs on his lily pad are knocked into the water; 10 s cooldown); keep poison frogs' colours as they are`
+    - "We should file an issue to track it" → #5: Special moves: Jade's venom spit and Blaze's rattle (https://github.com/zeveck/snake-style/issues/5)
 
 ## Settings
 
@@ -88,4 +90,4 @@ https://claude.ai/artifact/6WvSHWnyusdMWQWUR3sM6J (slug 2cab3196-5508-4464-998e-
 
 ## Where things stand
 
-Request 28 published: icons, touch buttons, power-up badges, turn-your-phone picture and README screenshots all match the current snake art (live, checked on a phone; no errors). The art sheet and plans card load pictures from the live game, so they match too. Spent $4.18 of $30. No open issues.
+Request 29 (special moves): design + review, 2 sounds, button icons in code, build, balance runs. Budget for this change: $20.

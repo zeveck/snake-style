@@ -1,6 +1,6 @@
 # Assets
 
-Budget: $30 (raised from $20 at build, request 17). Spent so far: **$4.18**.
+Budget: $30 (raised from $20 at build, request 17). Spent so far: **$5.14**.
 
 ## Original (kept, the person's own; cost $0)
 
@@ -103,3 +103,14 @@ Every picture made from the snake sprites was remade from the current ones ($0, 
 - Unchanged (their sprites didn't change): `icon_whip`, `icon_roll_blaze`, `pw_megawhip`, `heart`.
 - README screenshots re-shot (swarm, phone, game over, controller); social card and GitHub preview already re-shot.
 - Left as they were on purpose: the plan's mock-ups (`design/mockups/`, `design/share/`) are a record of the plan.
+
+## Special moves (issue #5)
+
+| ID | File | Tool | Tries | Est. cost | Notes |
+|---|---|---|---|---|---|
+| sfx_venom | `game/audio/sfx/sfx_venom.mp3` | audiogen | 4 | $0.48 | wet "pthew" + bright fizzy spray tail; 0.55 s, −16 LUFS |
+| sfx_rattle | `game/audio/sfx/sfx_rattle.mp3` | audiogen | 4 | $0.48 | 11 even dry clicks over 0.49 s (~18–20/s, a little slower than a real rattle); 0.60 s, −16 LUFS |
+| icon_venom | `game/graphics/ui/icon_venom.png` (136) | code from `jade_idle`, green/purple droplets from the mouth | 2 | $0 | |
+| icon_rattle | `game/graphics/ui/icon_rattle.png` (136) | code from `blaze_idle`, arcs at the rattle | 2 | $0 | |
+
+Issue #5 spend: $0.96. Total spent: **$5.14** of $30.

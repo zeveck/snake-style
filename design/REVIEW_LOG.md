@@ -156,3 +156,18 @@ One combined Player + Builder review; all 8 findings applied by the lead (verifi
 | Double jump edge cases (same press, touch jitter, water, drop-through) | should-fix | Applied |
 | Resets and wave/run edges | should-fix | Applied |
 | Test hooks for gold and timers | nice | Applied |
+
+## Round 6 (2026-11-22): special moves (issue #5)
+
+One combined Player + Builder review; all findings applied by the lead.
+
+| Finding | Severity | Outcome |
+|---|---|---|
+| A third button above Roll/Whip can't stay below logical y 500 on landscape phones | must-fix | Applied: same row, [Special][Roll][Whip] |
+| Venom's "bites half as often" does little in a crowd (bite rate capped by invulnerability); Rattle outclasses it | should-fix | Applied: envenomed bites do half damage; half jump power keeps frogs off the pads (flagged to the designer) |
+| Spit via hitEnemy = knockback + score bomb; cone underspecified | should-fix | Applied: venomHit, no knockback, combo once per spit, kills-only score, exact cone |
+| Rattle rules vague (catch, flee, timers, knock-off) | should-fix | Applied |
+| Tint/drips on hundreds of frogs: perf and strobing | should-fix | Applied: baked tint, staggered pulse, drip cap, reduce-motion |
+| Cooldown dimming vs fade rule; hold behaviour; chip jumping; loudness tier | should-fix | Applied |
+| Balance proof too noisy; no direct proofs | should-fix | Applied: ?seed, 12 paired seeds, spawnFrog proofs |
+| Hint bar width at 800x600 | nice | Applied: measured check |
