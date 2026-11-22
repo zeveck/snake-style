@@ -1868,6 +1868,12 @@ function setupControls() {
         }
     }, true);
     window.addEventListener('pointerup', unlock, true);
+    // A button clicked with the mouse or a finger doesn't keep keyboard focus,
+    // so a later Enter or Space never clicks it again (Tab still focuses as usual).
+    window.addEventListener('click', (e) => {
+        const b = e.target.closest && e.target.closest('button');
+        if (b && e.detail > 0 && document.activeElement === b) setTimeout(() => b.blur(), 0);
+    }, true);
     window.addEventListener('touchend', unlock, true);
     window.addEventListener('keydown', unlock, true);
     window.addEventListener('mousedown', unlock, true);
@@ -2244,7 +2250,10 @@ function showPauseOverlay(on) {
     const o = game.hudElements.pauseOverlay;
     o.hidden = !on;
     o.style.display = on ? 'flex' : 'none';
-    if (on) document.getElementById('soundHintPause').hidden = !needsGestureForSound();
+    if (on) {
+        document.getElementById('soundHintPause').hidden = !needsGestureForSound();
+        updateReportButtons();
+    }
 }
 
 function needsGestureForSound() {
@@ -2983,7 +2992,10 @@ function closeSettings() {
     if (!m.classList.contains('visible')) return false;
     m.classList.remove('visible');
     m.setAttribute('aria-hidden', 'true');
-    if (settingsOpener && Focus.current) Focus.set(Focus.current.layer, settingsOpener);
+    // Focus goes back to whatever opened it (Settings on the title or pause screen).
+    const layer = Game.focusLayer();
+    if (settingsOpener && layer && Focus.visible(settingsOpener)) Focus.set(layer, settingsOpener);
+    else Focus.clear();
     return true;
 }
 
