@@ -1,6 +1,6 @@
 # Assets
 
-Budget: $30 (raised from $20 at build, request 17). Spent so far: **$2.64**.
+Budget: $30 (raised from $20 at build, request 17). Spent so far: **$4.18**.
 
 ## Original (kept, the person's own; cost $0)
 
@@ -57,8 +57,12 @@ All in `game/audio/sfx/sfx_<name>.mp3`, 128 kbps; prompt suffix ", cartoon video
 | sfx_best | short cheerful fanfare | 1 | $0.12 | 1.20 s |
 | sfx_click | soft wooden UI tick | 1 | $0.12 | 0.13 s, −24 tier |
 | sfx_heal | soft bright rising two-note chime, "ting-ting" (issue #2) | 1 | $0.12 | 0.71 s, −20 LUFS; C5 then G5 |
+| sfx_heart | soft bubbly bloop with a tiny sparkle (issue #3) | 2 | $0.24 | 0.39 s, −20 LUFS; one rounded onset, rising glide |
+| sfx_powerup | sparkly rising four-note flourish (issue #3) | 1 | $0.12 | 0.82 s, −16 LUFS; pitch climbs 1.2→4.7 kHz |
+| sfx_powerdown | gentle downward "fwoop" (issue #3) | 3 | $0.36 | 0.45 s, −24 LUFS; one glide 1.8→0.6 kHz |
+| sfx_shell | bright glassy clink (issue #3) | 1 | $0.12 | 0.29 s, −16 LUFS; 20 ms peak, 2.2 kHz ring |
 
-**Sound total: $2.64** ($2.04 at build; $0.60 for issues #1 and #2: four whip takes and the heal chime).
+**Sound total: $3.48** ($2.04 at build; $0.60 for issues #1 and #2; $0.84 for issue #3).
 
 ## Music (original tracks, re-encoded)
 
@@ -66,3 +70,21 @@ All in `game/audio/sfx/sfx_<name>.mp3`, 128 kbps; prompt suffix ", cartoon video
 - Title, 112 BPM: body 62.613 → 124.756 s (29 bars; a repeated chorus, seam −0.24 dB, similarity 0.92). The "last full bar" option (24.041 → 139.756) was rejected for a −2.85 dB step.
 - Game, 150 BPM: body 67.628 → 131.628 s (40 bars, seam +0.65 dB, similarity 0.89).
 - Size 6.8 MB → 4.6 MB. Cost $0.
+
+## Issue #3 pickups (code, $0)
+
+| ID | File | Tool | Notes |
+|---|---|---|---|
+| heart | `game/graphics/ui/heart.png` (104x96) | code (Pillow), pixel art | red with highlight, dark outline |
+| pw_longroll / pw_shell / pw_megawhip / pw_doublejump | `game/graphics/ui/pw_*.png` (128x128) | code (Pillow) from the person's Jade sprites in a gold-ringed badge | drawn at 32 px, upscaled ×4 nearest |
+| gold frog | (baked at load) | code: gold tint over the person's frog sprites | — |
+
+## Issue #4: Jade reads as a cobra, Blaze's eye
+
+| ID | File | Tool | Tries | Est. cost | Verdict |
+|---|---|---|---|---|---|
+| jade_swimming | `game/graphics/jade_swimming.png` (300x131) | imagegen2 edit ×2 (rejected: body changed / painterly hood), nanogen edit ×1 (accepted), magenta key cleaned in code | 3 | $0.15 | flared hood + yellow belly band; same pose and framing |
+| jade_rolling | `game/graphics/jade_rolling.png` (300x297) | imagegen2 edit (accepted take 1: yellow belly along the inner coil); 5 hood attempts (imagegen2 ×1, nanogen ×4) all rejected (ear-like bumps or filled hole) | 6 | $0.55 | belly stripe, no hood: better than an ear |
+| blaze_extended | `game/graphics/blaze_extended.png` (300x114) | code (Pillow): the missing eye was a transparent hole; painted on the sprite's pixel grid like blaze_idle/rolling | 1 | $0 | eye restored, nothing else changed |
+
+Before/after: `design/screenshots/issue4-before-after.png`. Full-size finals in `.gamegen/candidates/art4/`. Art for #4: **$0.70**.

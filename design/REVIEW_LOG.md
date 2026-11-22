@@ -141,3 +141,18 @@ One combined Player + Builder review of the change; all 6 findings applied by th
 | Where waveStartHealth is set / heal applied | should-fix | Applied: spawnWave/spawnMultiWave only; completion block, alive only |
 | Bar animation and pop-up colour need code | should-fix | Applied: existing 0.3 s slide + glow; pop-up colour, longer life, exempt from cap |
 | sfx_heal wiring and masking | nice | Applied: SFX list, fixed pitch, 12-tick delay |
+
+## Round 5 (2026-11-22): drops and power-ups (issue #3)
+
+One combined Player + Builder review; all 8 findings applied by the lead (verified against game.js).
+
+| Finding | Severity | Outcome |
+|---|---|---|
+| Long roll: held Roll = 12 s invulnerable; no extra distance (friction) | must-fix | Applied: vx 22.5, cooldown 60, 15-tick gap kept; hold test |
+| Shell emptied in one tick by a swarm | must-fix | Applied: absorbed hit sets invulnerable 60 |
+| Hearts worth +5 because the wave heal subtracts them; 50 hearts in late waves | should-fix | Applied: heal from waveDamage; HEARTS_PER_WAVE_MAX 6 |
+| Pickups and gold frog lost under the swarm; gold vs poison hues; twinkle from particle pool | should-fix | Applied: draw order, gold bake, code twinkle, HUD mark |
+| Mega whip reach/origin/timing unspecified | should-fix | Applied: centre-to-centre 200, start tick only, ring |
+| Double jump edge cases (same press, touch jitter, water, drop-through) | should-fix | Applied |
+| Resets and wave/run edges | should-fix | Applied |
+| Test hooks for gold and timers | nice | Applied |

@@ -25,6 +25,11 @@
     - #2: Healing (https://github.com/zeveck/snake-style/issues/2)
 20. `/gamegen --art-sheet --publish`
 21. "Yes"
+22. `/gamegen --fix #3 package 2: hearts every 40 kills (heal 10), one gold frog per wave from wave 2 dropping Long roll, Shell, Mega whip or (rarer) Double jump, 12 seconds each`
+    - #3: Drop items and power-ups (https://github.com/zeveck/snake-style/issues/3)
+23. `/gamegen --fix #4 Jade swimming and rolling should read as a cobra (hood and yellow belly, like her whip pose); Blaze's whipping pose is missing his eye`
+    - #4: Graphic polish (https://github.com/zeveck/snake-style/issues/4)
+    - Earlier, in chat: "Jade swimming doesn't quite read cobra and jade rolling a little not. blaze whipping is missing eyes."
 
 ## Settings
 
@@ -78,4 +83,4 @@ https://claude.ai/artifact/6WvSHWnyusdMWQWUR3sM6J (slug 2cab3196-5508-4464-998e-
 
 ## Where things stand
 
-Published again (requests 20–21): https://snakestyle.synapticnoise.com/ now has the whip crack (#1) and healing between waves (#2); both issues closed by the push. Art sheet: https://synapticnoise.com/plans/snake-style/art/ (built from `.gamegen/art-sheet/manifest.json`, pictures and sounds linked from the live game; gallery commit dc1782c), linked as "Art" on the plans card. Spent $2.64 of $30. Open issues: #3 drops and power-ups, #4 graphic polish (swim wiggle; Jade's cobra look).
+Request 23 (--fix #4): redraw jade_swimming and jade_rolling as a cobra from the originals, add Blaze's eye to blaze_extended, swim wiggle in code after #3's build (separate commit). Request 22 (--fix #3, package 2): design written (GAME_DESIGN "Drops and power-ups"); next: one review round, 4 sounds (~$0.6), icons in code, build, replays. Budget for this change: $20.
