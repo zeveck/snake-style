@@ -9,7 +9,7 @@
     <meta name="apple-mobile-web-app-title" content="Snake Style">
 
     <!-- SEO Meta Tags -->
-    <meta name="description" content="Snake Style - A retro beat 'em up arcade game. Choose your serpent warrior and battle waves of hostile frogs in a swamp adventure. Features pixel art graphics, combo attacks, and character selection.">
+    <meta name="description" content="Snake Style - A retro beat 'em up arcade game. Choose your serpent warrior and battle waves of hostile frogs in a swamp adventure. Features pixel art graphics, combo attacks, and character selection. Play in your browser on a computer, a phone held sideways, or with a controller.">
     <meta name="keywords" content="snake game, beat em up, retro game, pixel art game, arcade game, browser game, snake vs frogs, swamp game, character selection, single player">
     <meta name="author" content="Sera Galvin & Rich Conlan">
     <meta name="theme-color" content="#1d3a1f">
@@ -95,6 +95,8 @@
             <symbol id="g-close" viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="3" fill="none"/></symbol>
             <symbol id="g-full" viewBox="0 0 16 16"><path d="M1 1h5v2H3v3H1zM10 1h5v5h-2V3h-3zM1 10h2v3h3v2H1zM13 10h2v5h-5v-2h3z"/></symbol>
             <symbol id="g-gear" viewBox="0 0 16 16"><path d="M6.5 1h3v2.2l1.6.7 1.6-1.6 2.1 2.1-1.6 1.6.7 1.6H16v3h-2.2l-.7 1.6 1.6 1.6-2.1 2.1-1.6-1.6-1.6.7V16h-3v-2.2l-1.6-.7-1.6 1.6-2.1-2.1 1.6-1.6-.7-1.6H0v-3h2.2l.7-1.6-1.6-1.6 2.1-2.1 1.6 1.6 1.6-.7zM8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" fill-rule="evenodd"/></symbol>
+            <symbol id="g-left" viewBox="0 0 8 12"><path d="M5 0h2v12H5v-1H4v-1H3V9H2V8H1V4h1V3h1V2h1V1h1z"/></symbol>
+            <symbol id="g-right" viewBox="0 0 8 12"><path d="M1 0h2v1h1v1h1v1h1v1h1v4H6v1H5v1H4v1H3v1H1z"/></symbol>
             <symbol id="g-bug" viewBox="0 0 16 16"><path d="M6 1h1v1h2V1h1v2h1v1H5V3h1zM4 5h8v1h2v2h-2v1h2v2h-2v1h1v2h-2v-1H9V7H7v6H5v1H3v-2h1v-1H2V9h2V8H2V6h2z"/></symbol>
         </defs>
     </svg>
@@ -106,8 +108,11 @@
             <canvas id="titleCanvas"></canvas>
             <div class="title-overlay">
                 <button id="startBtn" class="game-btn">Start</button>
+                <span class="row-break" aria-hidden="true"></span>
+                <p id="chooseHint" class="choose-hint"><span class="hint-keys"><span class="arrow-pair"><svg class="glyph arrow" aria-hidden="true"><use href="#g-left"/></svg><svg class="glyph arrow" aria-hidden="true"><use href="#g-right"/></svg></span> choose your snake</span><span class="hint-pad"><span data-pad="dpad"></span> <span class="arrow-pair"><svg class="glyph arrow" aria-hidden="true"><use href="#g-left"/></svg><svg class="glyph arrow" aria-hidden="true"><use href="#g-right"/></svg></span> choose your snake</span><span class="hint-touch">Tap a snake to choose</span></p>
                 <p id="titleBest" class="title-best" hidden>Best: <span id="titleBestValue">0</span></p>
                 <p class="press-any"><span class="hint-keys">Press Enter to start</span><span class="hint-pad">Press <span data-pad="bottom"></span> to start</span><span class="hint-pad-unseen"> · Press any button on a controller</span></p>
+                <span class="row-break" aria-hidden="true"></span>
                 <p id="soundHintTitle" class="sound-hint" hidden>Press any key or click once to turn on sound</p>
                 <div class="title-links">
                     <button id="howToBtn" class="link-btn">How to Play</button>
@@ -116,7 +121,7 @@
             </div>
             <div id="instructions" class="modal" role="dialog" aria-modal="true" aria-labelledby="howToHeading">
                 <div class="instructions-box">
-                    <div class="instructions-header">
+                    <div class="instructions-header dialog-header">
                         <h2 id="howToHeading">How to Play</h2>
                         <button id="closeInstructions" class="close-instructions-btn" aria-label="Close how to play"><svg class="glyph" aria-hidden="true"><use href="#g-close"/></svg></button>
                     </div>
@@ -124,18 +129,37 @@
                         <p>Select Jade or Blaze and press Start!</p>
                         <div class="controls-section for-keys">
                             <h3>Keyboard</h3>
-                            <p><span class="nowrap"><span class="keys">← →</span> or <span class="keys">A D</span> move&nbsp;·</span> <span class="nowrap"><span class="keys">↑</span> or <span class="keys">W</span> jump (hold to hop)&nbsp;·</span> <span class="nowrap"><span class="keys">↓</span> or <span class="keys">S</span> drop through a pad</span></p>
-                            <p><span class="nowrap"><span class="keys">0</span> or <span class="keys">Z</span> roll&nbsp;·</span> <span class="nowrap"><span class="keys">1</span> or <span class="keys">X</span> whip&nbsp;·</span> <span class="nowrap"><span class="keys">P</span> pause&nbsp;·</span> <span class="nowrap"><span class="keys">M</span> sound</span></p>
+                            <div class="ctl-grid">
+                                <span class="ctl-k"><span class="keys">← →</span> or <span class="keys">A D</span></span><span class="ctl-a">move</span>
+                                <span class="ctl-k"><span class="keys">↑</span> or <span class="keys">W</span></span><span class="ctl-a">jump (hold to hop)</span>
+                                <span class="ctl-k"><span class="keys">↓</span> or <span class="keys">S</span></span><span class="ctl-a">drop through a pad</span>
+                                <span class="ctl-k"><span class="keys">0</span> or <span class="keys">Z</span></span><span class="ctl-a">roll</span>
+                                <span class="ctl-k"><span class="keys">1</span> or <span class="keys">X</span></span><span class="ctl-a">whip</span>
+                                <span class="ctl-k"><span class="keys">P</span></span><span class="ctl-a">pause</span>
+                                <span class="ctl-k"><span class="keys">M</span></span><span class="ctl-a">sound</span>
+                            </div>
                         </div>
                         <div class="controls-section for-touch">
                             <h3>Touch</h3>
-                            <p>Put your left thumb down anywhere on the left side: that's your stick. Push up to jump, down to drop through a pad.</p>
-                            <p>Roll and Whip buttons are bottom right. Hold the speaker for volume.</p>
+                            <div class="ctl-grid">
+                                <span class="ctl-k">Thumb down, left side</span><span class="ctl-a">your stick</span>
+                                <span class="ctl-k">Push up</span><span class="ctl-a">jump</span>
+                                <span class="ctl-k">Push down</span><span class="ctl-a">drop through a pad</span>
+                                <span class="ctl-k">Bottom-right buttons</span><span class="ctl-a">roll, whip</span>
+                                <span class="ctl-k">Hold the speaker</span><span class="ctl-a">volume</span>
+                            </div>
                         </div>
                         <div class="controls-section for-pad">
                             <h3>Controller</h3>
-                            <p><span data-pad="stick"></span> or <span data-pad="dpad"></span> move · <span data-pad="bottom"></span> jump · <span data-pad="left,r1"></span> roll · <span data-pad="right,r2"></span> whip · <span data-pad="options"></span> pause · <span data-pad="create"></span> sound</p>
-                            <p>Hold <span data-pad="bottom"></span> to hop and use <span data-pad="r1"></span> / <span data-pad="r2"></span> to attack at the same time.</p>
+                            <div class="ctl-grid">
+                                <span class="ctl-k"><span data-pad="stick"></span> or <span data-pad="dpad"></span></span><span class="ctl-a">move</span>
+                                <span class="ctl-k"><span data-pad="bottom"></span></span><span class="ctl-a">jump (hold to hop)</span>
+                                <span class="ctl-k"><span data-pad="left,r1"></span></span><span class="ctl-a">roll</span>
+                                <span class="ctl-k"><span data-pad="right,r2"></span></span><span class="ctl-a">whip</span>
+                                <span class="ctl-k"><span data-pad="options"></span></span><span class="ctl-a">pause</span>
+                                <span class="ctl-k"><span data-pad="create"></span></span><span class="ctl-a">sound</span>
+                                <span class="ctl-k"><span data-pad="r1"></span> / <span data-pad="r2"></span></span><span class="ctl-a">attack while hopping</span>
+                            </div>
                             <p id="padNote" class="pad-note" hidden>Controllers work best in Chrome or Edge.</p>
                         </div>
                         <div class="tips">
@@ -233,7 +257,7 @@
             <div class="turn-box">
                 <img src="graphics/ui/turn_phone.png" alt="" class="turn-pic">
                 <p class="turn-main">Turn your phone<br>sideways to play</p>
-                <p class="turn-sub">Rotation lock on?<br>Turn it off in Control Center.</p>
+                <p class="turn-sub">Rotation lock on?<br><span id="turnFix">Turn on auto-rotate in Quick Settings.</span></p>
                 <button id="playUprightBtn" class="link-btn">Play upright anyway</button>
             </div>
         </div>
@@ -243,11 +267,12 @@
             <div class="game-over-overlay"></div>
             <div class="game-over-content">
                 <img src="graphics/logo_title.png" alt="Snake Style" class="game-over-logo">
+                <p id="sharedHeading" class="shared-heading" hidden>A friend's run: can you beat it?</p>
                 <div class="game-over-scores-wrapper">
                     <img id="gameOverSnakePortrait" class="game-over-snake-portrait" src="" alt="">
                     <div class="game-over-scores-center">
                         <p id="finalScore">Score: <span id="finalScoreValue">0</span></p>
-                        <p id="finalWave">Waves Completed: <span id="finalWaveValue">0</span></p>
+                        <p id="finalWave">Waves<span class="long-label"> Completed</span>: <span id="finalWaveValue">0</span></p>
                         <p id="finalBest">Best: <span id="bestValue">0</span> <span id="newBest" class="new-best" hidden>New best!</span></p>
                     </div>
                     <div class="game-over-spacer"></div>
@@ -255,7 +280,7 @@
                 <div id="frogCounts" class="frog-counts">
                     <div class="frog-counts-header">
                         <button id="paradeSpeedBtn" class="parade-control-btn" data-speed="1" aria-label="Parade speed 1x" title="Cycle parade speed">
-                            <svg class="chev c1" viewBox="0 0 8 16" aria-hidden="true"><use href="#g-chev"/></svg><svg class="chev c2" viewBox="0 0 8 16" aria-hidden="true"><use href="#g-chev"/></svg><svg class="chev c3" viewBox="0 0 8 16" aria-hidden="true"><use href="#g-chev"/></svg>
+                            <span id="paradeSpeedText">1x</span>
                         </button>
                         <h3><span id="totalFrogs">0</span> Frogs Defeated</h3>
                         <button id="paradeReplayBtn" class="parade-control-btn" aria-label="Replay parade" title="Replay parade"><svg class="glyph" aria-hidden="true"><use href="#g-replay"/></svg></button>
@@ -303,7 +328,10 @@
     <!-- Settings (volume), over a dimmed backdrop -->
     <div id="settingsBackdrop" class="modal-backdrop" hidden></div>
     <div id="volumeMenu" class="volume-menu" role="dialog" aria-modal="true" aria-label="Settings" aria-hidden="true">
-        <div class="volume-menu-header">Settings</div>
+        <div class="dialog-header">
+            <h2 class="volume-menu-header">Settings</h2>
+            <button id="settingsCloseX" class="close-instructions-btn" aria-label="Close settings"><svg class="glyph" aria-hidden="true"><use href="#g-close"/></svg></button>
+        </div>
         <div class="volume-control">
             <label for="overallVolume">Overall: <span id="overallValue">60</span>%</label>
             <input type="range" id="overallVolume" min="0" max="100" value="60">
@@ -316,9 +344,11 @@
             <label for="sfxVolume">Sound FX: <span id="sfxValue">100</span>%</label>
             <input type="range" id="sfxVolume" min="0" max="100" value="100">
         </div>
-        <button id="vibrationToggle" class="toggle-btn" role="switch" aria-checked="true">Vibration: <span class="toggle-state">On</span></button>
-        <button id="settingsReportBtn" class="game-btn secondary-btn small-btn" hidden><svg class="glyph" aria-hidden="true"><use href="#g-bug"/></svg>Report a bug</button>
-        <button id="settingsCloseBtn" class="game-btn small-btn">Close</button>
+        <div class="settings-actions">
+            <button id="vibrationToggle" class="toggle-btn" role="switch" aria-checked="true" hidden>Vibration: <span class="toggle-state">On</span></button>
+            <button id="settingsReportBtn" class="game-btn secondary-btn small-btn" hidden><svg class="glyph" aria-hidden="true"><use href="#g-bug"/></svg>Report a bug</button>
+            <button id="settingsCloseBtn" class="game-btn small-btn">Close</button>
+        </div>
     </div>
 
     <script src="config.js"></script>

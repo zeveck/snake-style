@@ -1503,10 +1503,13 @@ const Game = {
     },
     toggleMute(source) { audioManager.toggle(source); },
     onPadDisconnected() {
-        if (Input.last === 'gamepad' && game.screen === 'game' && game.running) {
+        if (Input.last !== 'gamepad') return;
+        if (game.screen === 'game' && game.running) {
             pauseGame('disconnect');
             document.getElementById('padLostLine').hidden = false;
         }
+        // Prompts go back to the keyboard's (or touch's) words.
+        Input.setLast(Input.touchMode ? 'touch' : 'keyboard');
     },
     uiSound() { },
     focusLayer() {
@@ -1542,6 +1545,10 @@ function initGame() {
     document.body.classList.add('input-keyboard');
     document.body.dataset.padfam = Pad.family;
 
+    // Rotation lock lives in Control Center on iPhone/iPad, Quick Settings elsewhere.
+    const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (iOS) document.getElementById('turnFix').textContent = 'Turn it off in Control Center.';
+
     // Layout follows the window and the phone's rotation.
     layout();
     let resizeTimeout;
@@ -1573,14 +1580,15 @@ function initGame() {
     setupMenus();
     setupReport();
     PadGlyph.refresh();
-    Input.listeners.add(() => { PadGlyph.refresh(); updateHints(); });
+    Input.listeners.add(() => { PadGlyph.refresh(); updateHints(); showSoundHint(); });
     updateHints();
+    showSoundHint();
 
     // The title shows as soon as its own pictures are in; Start waits for the rest.
     const showTitle = () => {
         if (parseGameOverURL()) return;
         createLilyPads();
-        game.selectedSnakeId = null;
+        presetSelection();
         showBest();
         setScreen('title');
         document.body.classList.add('ready');
@@ -1639,6 +1647,14 @@ function layout() {
         view.cssH = 600 * scale;
         view.left = (W - view.cssW) / 2;
         view.top = 0;
+        if (view.portrait) {
+            // Played upright: the HUD stacks in two rows on top; the arena sits
+            // centred in the room between it and the touch controls.
+            const ins = readInsets();
+            const hudBottom = ins.t + 112;
+            const ctlTop = H - 5 - btn - 12;
+            view.top = Math.max(hudBottom, hudBottom + (ctlTop - hudBottom - view.cssH) / 2);
+        }
     } else {
         scale = Math.max(0.1, Math.min((W - 40) / 1200, (H - 100) / 600));
         view.cssW = 1200 * scale;
@@ -1677,13 +1693,21 @@ function layoutTitle(W, H, dpr) {
     c.style.width = W + 'px';
     c.style.height = H + 'px';
     // In portrait the frame is the middle 760 px (the snakes stay beside the logo).
-    const frameW = view.portrait ? 860 : 1200;
-    const s = Math.min(W / frameW, (H * 0.62) / 330);
+    const frameW = view.portrait ? 790 : 1200;
+    // Short screens give the logo a little less, so the buttons below always fit.
+    const s = Math.min(W / frameW, (H * (H <= 520 ? 0.58 : 0.62)) / 330);
     titleView.scale = s;
     titleView.frameW = frameW;
     titleView.ox = (W - 1200 * s) / 2;
-    titleView.oy = view.portrait ? Math.max(8, H * 0.04) : 0;
-    const logoBottom = titleView.oy + (-10 + 461 * (922 / 1383)) * s;
+    const logoH = (-10 + 461 * (922 / 1383)) * s;
+    titleView.oy = 0;
+    if (view.portrait) {
+        // Upright: the logo, snakes and buttons sit together in the middle.
+        const ov = document.querySelector('#titleScreen .title-overlay');
+        const ovH = ov && ov.offsetHeight ? ov.offsetHeight : 260;
+        titleView.oy = Math.max(8, Math.round((H - (logoH + 12 + ovH)) / 2 - H * 0.04));
+    }
+    const logoBottom = titleView.oy + logoH;
     document.documentElement.style.setProperty('--logo-bottom', Math.round(logoBottom) + 'px');
     game.titleCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     game.titleCtx.imageSmoothingQuality = 'high';
@@ -2020,7 +2044,9 @@ function setupControls() {
     titleScreen.addEventListener('pointerdown', (e) => {
         if (e.target.closest('button') || e.target.closest('#instructions') || e.target.closest('.title-panel')) return;
         const p = titleToFrame(e.clientX, e.clientY);
-        const hit = (cx, cy, size) => p.x >= cx - size / 2 - 10 && p.x <= cx + size / 2 + 10 && p.y >= cy - size / 2 - 10 && p.y <= cy + size / 2 + 10;
+        // At least 44 CSS px each way (more on big screens), whatever the title's scale.
+        const half = (size) => Math.max(size / 2 + 10, 26 / titleView.scale);
+        const hit = (cx, cy, size) => Math.abs(p.x - cx) <= half(size) && Math.abs(p.y - cy) <= half(size);
         if (hit(270, 195, 70)) { selectSnake('green'); return; }
         if (hit(CONFIG.CANVAS_WIDTH - 270, 195, 98)) { selectSnake('orange'); return; }
         makeTitleSnakesJump();
@@ -2036,6 +2062,14 @@ let layoutTimer = null;
 function layoutSoon() {
     clearTimeout(layoutTimer);
     layoutTimer = setTimeout(layout, 0);
+}
+
+// The title always shows one snake chosen: the saved pick (Jade on a first visit).
+function presetSelection() {
+    const id = Save.data.lastSnake === 'orange' ? 'orange' : 'green';
+    game.selectedSnakeId = id;
+    game.titleSnakes.left.selected = id === 'green';
+    game.titleSnakes.right.selected = id === 'orange';
 }
 
 function selectSnake(snakeId) {
@@ -2123,6 +2157,8 @@ function startGame() {
     Input.freshStart();
     Music.play('game');
     spawnWave();
+    game.playTicks = 0;
+    updateHUD();
     layout();
     document.getElementById('stickHint').classList.toggle('visible', Input.touchMode && game.wave === 1);
 
@@ -2160,10 +2196,8 @@ function returnToTitle() {
     showPauseOverlay(false);
     document.getElementById('turnOverlay').hidden = true;
 
-    // Clear selection when returning to title
-    game.selectedSnakeId = null;
-    game.titleSnakes.left.selected = false;
-    game.titleSnakes.right.selected = false;
+    // The title shows the snake played last as chosen
+    presetSelection();
 
     showBest();
     setScreen('title');
@@ -2175,6 +2209,7 @@ function setScreen(screen) {
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     if (screen === 'title') {
         document.getElementById('titleScreen').classList.add('active');
+        if (view.portrait) layoutTitle(window.innerWidth, layoutHeight(), view.dpr);
         Music.play('title');
     } else if (screen === 'game') {
         document.getElementById('gameScreen').classList.add('active');
@@ -2250,11 +2285,33 @@ function pauseGame(reason) {
     game.paused = true;
     game.countdown = 0;
     game.pauseReason = reason;
+    if (!game.playTicks) settleForStill();
     Input.releaseAll();
     window.gameReport?.snapshot();     // the last game frame, not the menu
     showPauseOverlay(true);
     Music.pause();
     return true;
+}
+
+// Paused before the first tick (e.g. a phone held upright at Start): show everyone
+// where they're about to land, not mid-drop in the treetops.
+function settleForStill() {
+    const land = (e) => {
+        const cx = e.x + e.width / 2;
+        let y = CONFIG.WATER_LEVEL + 50 - e.height, onPad = false;
+        for (const pad of game.lilyPads) {
+            if (cx >= pad.x && cx <= pad.x + pad.width && pad.y - e.height >= e.y && pad.y - e.height < y) { y = pad.y - e.height; onPad = true; }
+        }
+        e.y = e.prevY = y;
+        e.prevX = e.x;
+        e.vy = 0;
+        e.onGround = true;
+        e.onPad = onPad;
+        e.inWater = !onPad && y + e.height > CONFIG.WATER_LEVEL;
+    };
+    if (game.player) land(game.player);
+    game.enemies.forEach(land);
+    updateHUD();
 }
 
 function resumeGame(source) {
@@ -2281,7 +2338,7 @@ function showPauseOverlay(on) {
     o.hidden = !on;
     o.style.display = on ? 'flex' : 'none';
     if (on) {
-        document.getElementById('soundHintPause').hidden = !needsGestureForSound();
+        showSoundHint();
         updateReportButtons();
     }
 }
@@ -2397,6 +2454,7 @@ function tick() {
 
 function update() {
     Input.merge();
+    game.playTicks++;
 
     // Remember where everything was, for smooth drawing between ticks.
     const p = game.player;
@@ -2534,6 +2592,9 @@ function render(alpha = 1) {
 
     for (let i = 0; i < game.enemies.length; i++) game.enemies[i].draw(ctx);
 
+    // In a swarm, a little bobbing chevron says which one is you.
+    if (game.player && !game.player.dead && game.enemies.length > CONFIG.MARKER_MIN_FROGS) drawPlayerMarker(ctx, game.player);
+
     // Draw particles
     for (let i = 0; i < game.particles.length; i++) game.particles[i].draw(ctx);
 
@@ -2568,6 +2629,28 @@ function render(alpha = 1) {
 
     if (a < 1) lists.forEach(l => unblendAll(l));
     if (Input.touchMode) fadeControls();
+}
+
+// A small pixel chevron (#f2d33a, dark outline) above the snake, bobbing gently.
+const MARKER_ROWS = ['X.....X', 'XX...XX', '.XX.XX.', '..XXX..', '...X...'];
+function drawPlayerMarker(ctx, p) {
+    const px = 5;                                   // one "pixel" of the chevron, in arena units
+    const w = MARKER_ROWS[0].length * px, h = MARKER_ROWS.length * px;
+    const bob = REDUCE_MOTION.matches ? 0 : Math.round(Math.sin(game.time / 260) * 2) * 2;
+    const cx = Math.round(p.x + p.width / 2);
+    // Clear of the tallest pose (swimming, ~80 high) so it never sits on the snake.
+    const bottom = Math.max(h + 4, Math.round(p.y + p.height / 2 - 46 + bob));
+    const x0 = cx - w / 2, y0 = bottom - h;
+    ctx.save();
+    ctx.fillStyle = '#1d3a1f';
+    for (let r = 0; r < MARKER_ROWS.length; r++) for (let c = 0; c < MARKER_ROWS[r].length; c++) {
+        if (MARKER_ROWS[r][c] === 'X') ctx.fillRect(x0 + c * px - 2, y0 + r * px - 2, px + 4, px + 4);
+    }
+    ctx.fillStyle = '#f2d33a';
+    for (let r = 0; r < MARKER_ROWS.length; r++) for (let c = 0; c < MARKER_ROWS[r].length; c++) {
+        if (MARKER_ROWS[r][c] === 'X') ctx.fillRect(x0 + c * px, y0 + r * px, px, px);
+    }
+    ctx.restore();
 }
 
 function updateCountdown() {
@@ -2715,12 +2798,12 @@ function animateCounter(element, targetValue, duration = 500, delay = 0) {
             const eased = 1 - Math.pow(1 - progress, 3);
             const currentValue = Math.floor(targetValue * eased);
 
-            element.textContent = currentValue;
+            element.textContent = fmt(currentValue);
 
             if (progress < 1) {
                 requestAnimationFrame(update);
             } else {
-                element.textContent = targetValue;
+                element.textContent = fmt(targetValue);
             }
         }
 
@@ -2749,11 +2832,12 @@ function prepareGameOver(isSharedResult) {
     const restartBtn = document.getElementById('restartBtn');
     const titleBtn = document.getElementById('titleBtn');
 
+    document.getElementById('sharedHeading').hidden = !isSharedResult;
     if (isSharedResult) {
         // Hide share button (can't share a share)
         if (shareBtn) shareBtn.style.display = 'none';
-        // Change "Play Again" to "Play" and hide "Return to Title"
-        if (restartBtn) restartBtn.textContent = 'Play';
+        // Change "Play Again" to "Play Snake Style" and hide "Return to Title"
+        if (restartBtn) restartBtn.textContent = 'Play Snake Style';
         if (titleBtn) titleBtn.style.display = 'none';
     } else {
         // Regular game over - show all buttons with normal text
@@ -2794,7 +2878,9 @@ function showGameOver(isSharedResult = false) {
     } else if (!isSharedResult && wavesCompleted > Save.data.best.waves) {
         Save.update(d => { d.best.waves = wavesCompleted; });
     }
-    document.getElementById('bestValue').textContent = Save.data.best.score;
+    document.getElementById('bestValue').textContent = fmt(Save.data.best.score);
+    // Nothing to parade: no parade buttons.
+    for (const id of ['paradeSpeedBtn', 'paradeReplayBtn']) document.getElementById(id).classList.toggle('gone', totalFrogs === 0);
     document.getElementById('finalBest').hidden = isSharedResult;
     const nb = document.getElementById('newBest');
     nb.hidden = true;
@@ -2831,6 +2917,7 @@ function showGameOver(isSharedResult = false) {
     // Start the frog parade
     if (!frogParade) frogParade = new FrogParade();
     frogParade.start(game.defeatedFrogs);
+    showParadeSpeed();
 
     // Sound: the game-over sting, then the title track softly under the parade.
     Music.stop();
@@ -2848,6 +2935,16 @@ function showGameOver(isSharedResult = false) {
         }, 2100);
     }
 }
+
+function showParadeSpeed() {
+    const b = document.getElementById('paradeSpeedBtn');
+    const sp = frogParade ? frogParade.speed : 1;
+    b.dataset.speed = sp;
+    document.getElementById('paradeSpeedText').textContent = sp + 'x';
+    b.setAttribute('aria-label', `Parade speed ${sp}x`);
+}
+
+const fmt = (n) => Number(n).toLocaleString('en-US');
 
 function updateGameOverPortrait() {
     const gameOverPortrait = document.getElementById('gameOverSnakePortrait');
@@ -2910,7 +3007,10 @@ const audioManager = {
         const d = Save.data;
         this.toggleButton = document.getElementById('audioToggle');
         this.volumeMenu = document.getElementById('volumeMenu');
-        AudioEngine.muted = d.muted;
+        // Saved as on, but sound can't start before a key or click: show it off
+        // until then, and turn it on at the first one.
+        AudioEngine.muted = true;
+        this.wantsSound = !d.muted;
         AudioEngine.volumes = { ...d.volumes };
         this.updateButtonState();
         this.initVolumeSliders();
@@ -2995,7 +3095,8 @@ const audioManager = {
 };
 
 function showSoundHint() {
-    const need = needsGestureForSound();
+    // Keys and clicks unlock sound themselves; only a controller player needs telling.
+    const need = needsGestureForSound() && Input.last === 'gamepad';
     document.getElementById('soundHintTitle').hidden = !need;
     document.getElementById('soundHintPause').hidden = !need;
 }
@@ -3011,6 +3112,8 @@ function openSettings(opener) {
     if (m.classList.contains('visible')) return;
     if (game.screen === 'game' && game.running) pauseGame('settings');
     settingsOpener = opener || null;
+    // Vibration only where it can do something: a controller, or a phone that buzzes.
+    document.getElementById('vibrationToggle').hidden = !(Pad.seen || (Input.touchMode && typeof navigator.vibrate === 'function'));
     m.classList.add('visible');
     m.setAttribute('aria-hidden', 'false');
     document.getElementById('settingsBackdrop').hidden = false;
@@ -3103,8 +3206,7 @@ function setupMenus() {
         if (frogParade) {
             click();
             frogParade.cycleSpeed();
-            $('paradeSpeedBtn').dataset.speed = frogParade.speed;
-            $('paradeSpeedBtn').setAttribute('aria-label', `Parade speed ${frogParade.speed}x`);
+            showParadeSpeed();
         }
     });
 
@@ -3130,6 +3232,7 @@ function setupMenus() {
     });
     updateVibrationToggle();
     $('settingsCloseBtn').addEventListener('click', () => { click(); closeSettings(); });
+    $('settingsCloseX').addEventListener('click', () => { click(); closeSettings(); });
     // Close when clicking outside it
     document.addEventListener('pointerdown', (e) => {
         const m = $('volumeMenu');
@@ -3178,7 +3281,7 @@ function setupMenus() {
         back: () => { $('closeInstructions').click(); return true; },
     });
     Focus.register('settings', {
-        items: () => [[$('overallVolume')], [$('musicVolume')], [$('sfxVolume')], [$('vibrationToggle')], [$('settingsReportBtn')], [$('settingsCloseBtn')]],
+        items: () => [[$('settingsCloseX')], [$('overallVolume')], [$('musicVolume')], [$('sfxVolume')], [$('vibrationToggle'), $('settingsReportBtn'), $('settingsCloseBtn')]],
         start: () => $('overallVolume'),
         onLeftRight: (dir, el) => {
             if (el && el.type === 'range') {
@@ -3222,7 +3325,7 @@ function showBest() {
     const b = Save.data.best;
     const el = document.getElementById('titleBest');
     el.hidden = !(b.score > 0);
-    document.getElementById('titleBestValue').textContent = b.score;
+    document.getElementById('titleBestValue').textContent = fmt(b.score);
 }
 
 // Keyboard, touch or controller words, whichever was used last.

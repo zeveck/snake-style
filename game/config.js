@@ -37,6 +37,7 @@ const CONFIG = {
     MAX_TICKS_PER_FRAME: 5,
     WAVE_BREATHER_TICKS: 120,   // 2 s between waves
     DEATH_DELAY_TICKS: 60,      // 1 s before the game-over screen
+    MARKER_MIN_FROGS: 20,       // a chevron marks the snake while more frogs than this are out
     SPAWN_SAFE_BAND: 100,       // frogs don't drop within this many px of the snake's centre
 
     // Music loop points (seconds in each file): the intro plays once, then
