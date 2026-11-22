@@ -83,4 +83,4 @@ https://claude.ai/artifact/6WvSHWnyusdMWQWUR3sM6J (slug 2cab3196-5508-4464-998e-
 
 ## Where things stand
 
-Request 23 (--fix #4): redraw jade_swimming and jade_rolling as a cobra from the originals, add Blaze's eye to blaze_extended, swim wiggle in code after #3's build (separate commit). Request 22 (--fix #3, package 2): design written (GAME_DESIGN "Drops and power-ups"); next: one review round, 4 sounds (~$0.6), icons in code, build, replays. Budget for this change: $20.
+Requests 22–23 done, not yet published: #3 drops and power-ups (5bc9989), #4 cobra art (20a9cb7) and swim wiggle. Checked: every #3 proof by the build helper (Long roll 150 px with the vulnerable gap kept, Shell 1 pip per crowd, hearts don't shrink the wave heal, double jump on keys/touch/pad, Play Again resets, wave 10 perf within noise), wiggle filmed for both snakes, wave-1 bot replay, controller-only run, no console errors. Issues #3 and #4 close on the next publish. Art sheet needs updating after that publish (new sprites, heart, badges, 4 sounds). Spent $4.18 of $30.

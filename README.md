@@ -34,7 +34,7 @@ Pick Jade or Blaze and hold a swamp full of bobbing lily pads against ever-bigge
 - On a controller, hold ✕ to hop and use R1 / R2 to attack at the same time. It works best in Chrome or Edge.
 - On a phone you can add it to your home screen (Share → Add to Home Screen on iPhone, Install on Android) to play full screen, even offline.
 
-Clear every frog to bring the next, bigger wave. Each cleared wave gives you back half the health it cost (all of it, if that leaves you near full), but the swarm keeps growing, so sooner or later it gets you: then it's your score, the waves you cleared, a tally of every frog, and the parade. Your best score is saved.
+Every 40 frogs you beat drop a heart (+10 health), and from wave 2 one gold frog a wave drops a power-up for 12 seconds: **Long roll**, **Shell** (blocks 3 hits), **Mega whip** (hits all around you) or, rarely, **Double jump** (jump again in mid-air). Clear every frog to bring the next, bigger wave. Each cleared wave gives you back half the health it cost (all of it, if that leaves you near full), but the swarm keeps growing, so sooner or later it gets you: then it's your score, the waves you cleared, a tally of every frog, and the parade. Your best score is saved.
 
 ### Scoring
 
@@ -68,7 +68,7 @@ gamegen surveyed the original, planned the finish with review agents, built it, 
 - **Phones:** a big landscape arena, a floating stick with Roll and Whip buttons that stay out of the action, and a "turn your phone" hint in portrait.
 - **Sound:** every action got a sound effect, made with [audiogen](https://github.com/zeveck/audiogen) (ElevenLabs): the whip, the roll, the frog croaks, the splash, the wave horn, and the game over "wah-wah ba-dum-tss". The original music now loops seamlessly.
 - **Controller:** PS5, Xbox and Switch controllers work, with their own button symbols.
-- **Then, from the designers' GitHub issues:** the whip now cracks instead of slurping (#1), and you heal between waves (#2).
+- **Then, from the designers' GitHub issues:** the whip now cracks instead of slurping (#1); you heal between waves (#2); frogs drop hearts and a gold frog drops power-ups (#3); and Jade looks more like a cobra when she swims and rolls, Blaze's whip pose has its eye back, and both snakes wiggle as they swim (#4).
 - **Under the hood:** a steady 60 updates a second on any screen, so a fast monitor no longer speeds the game up. Images are 90% smaller, so phones load it fast. The game installs as an app and plays offline. It also saves your best score.
 - **Code-drawn extras:** the touch-button icons, the app icon and the turn-your-phone picture were made in code from the designers' own sprites.
 
