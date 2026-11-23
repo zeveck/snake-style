@@ -450,6 +450,7 @@ const game = {
     rattleAt: null,            // where the ring is centred
     drips: [],                 // venom drips and bubbles on envenomed frogs
     splats: [],                // venom splats where the spit hits frogs
+    slicks: [],                // venom slicks on the water where droplets land
     healSparks: [],            // green plus-sparkles when the snake heals
     bonusTally: null,          // the time bonus counting up as the timer bar drains
     totalDamage: 0,            // damage taken this run (balance runs)
@@ -1079,7 +1080,7 @@ class Frog extends Entity {
             this.jumpTimer = 0;
         }
         // Venom drips: one new drip per frog at most every 20 ticks, ~120 on screen.
-        if (this.envenomed > 0 && game.tick - this.lastDrip >= S.DRIP_EVERY_TICKS && game.drips.length < S.DRIP_MAX) {
+        if (this.envenomed > 0 && game.tick >= (this.venomShowAt || 0) && game.tick - this.lastDrip >= S.DRIP_EVERY_TICKS && game.drips.length < S.DRIP_MAX) {
             this.lastDrip = game.tick;
             const dx = this.x + this.width * (0.3 + rawRandom() * 0.4), dy = this.y + this.height * 0.8;
             // Alternate a falling venom drop and a small bubble rising off the frog.
@@ -1172,7 +1173,7 @@ class Frog extends Entity {
     // phase set by its id (a crowd shimmers); steady under reduced motion.
     venomSprite(isInAir) {
         const s = this.sprite(isInAir);
-        if (this.envenomed <= 0) return s;
+        if (this.envenomed <= 0 || game.tick < (this.venomShowAt || 0)) return s;
         const half = CONFIG.SPECIAL.VENOM_PULSE_TICKS / 2;
         const tinted = REDUCE_MOTION.matches || Math.floor((game.tick + this.id * 7) / half) % 2 === 0;
         const v = tinted && assets.venom[s.key];
@@ -2013,7 +2014,10 @@ function drawPowerFx(ctx, p) {
 const SPECIAL_OF = { green: 'venom', orange: 'rattle' };
 const SPECIAL_NAMES = { venom: 'Venom', rattle: 'Rattle' };
 
-function specialCooldown(id) { return id === 'venom' ? CONFIG.SPECIAL.VENOM_COOLDOWN : CONFIG.SPECIAL.RATTLE_COOLDOWN; }
+function specialCooldown(id) {
+    if (TEST_MODE && PARAMS.get('freespecial') === '1') return 1;   // test only: spam the special
+    return id === 'venom' ? CONFIG.SPECIAL.VENOM_COOLDOWN : CONFIG.SPECIAL.RATTLE_COOLDOWN;
+}
 
 // Once per play tick, from the snake's update: so pause, hit pause and the
 // countdown freeze it, and it keeps running in the wave breather.
@@ -2091,10 +2095,13 @@ function venomSpit(p) {
         globs.push({ a, reach, born: Math.floor(R() * (S.VENOM_STREAM_TICKS - 2)) + 2, r: 3.5 + R() * 4, purple: i % 4 === 0 });
     }
     const speed = S.VENOM_RANGE / S.VENOM_STREAM_TICKS;
-    const hits = caught.slice(0, 40).map(e => {
+    const hits = [];
+    for (const e of caught) {
         const ex = e.x + e.width / 2, ey = e.y + e.height / 2;
-        return { x: ex, y: ey, at: Math.max(1, Math.round(Math.hypot(ex - mouthX, ey - mouthY) / speed)), done: false };
-    });
+        const at = Math.max(1, Math.round(Math.hypot(ex - mouthX, ey - mouthY) / speed));
+        e.venomShowAt = game.tick + at;   // the tint and drips start as the venom reaches it
+        if (hits.length < 40) hits.push({ frog: e, at, done: false });
+    }
     game.spit = { x: mouthX, y: mouthY, f, t: 0, maxA, jets, globs, hits };
     if (caught.length) {
         addKeptPopup({ x: cx + f * 110, y: cy - 70, life: 70, text: `SLOWED ×${caught.length}`, color: '#c9ff8a', stroke: '#6a2f8f' });
@@ -2155,12 +2162,20 @@ function updateSpecialFx() {
     if (sp) {
         sp.t++;
         for (const h of sp.hits) {
-            if (!h.done && sp.t >= h.at) { h.done = true; addVenomSplat(h.x, h.y); }
+            if (!h.done && sp.t >= h.at) { h.done = true; const e = h.frog; addVenomSplat(e.x + e.width / 2, e.y + e.height / 2); }
+        }
+        // droplets that reach the water make a ring and leave a slick
+        for (const d of sp.globs) {
+            if (d.landed) continue;
+            const g = globPos(sp, d, sp.t);
+            if (g && g.y >= VENOM_SURFACE_Y) { d.landed = true; addVenomSlick(g.x); }
         }
         if (sp.t > CONFIG.SPECIAL.VENOM_FAN_TICKS) game.spit = null;
     }
     const sl = game.splats;
     for (let i = sl.length - 1; i >= 0; i--) if (++sl[i].t > 18) sl.splice(i, 1);
+    const vs = game.slicks;
+    for (let i = vs.length - 1; i >= 0; i--) if (++vs[i].t > CONFIG.SPECIAL.VENOM_SLICK_TICKS) vs.splice(i, 1);
     const hs = game.healSparks;
     for (let i = hs.length - 1; i >= 0; i--) { const q = hs[i]; q.y += q.vy; q.x += Math.sin(q.life * 0.3) * 0.3; if (--q.life <= 0) hs.splice(i, 1); }
     if (game.rattleRing > 0) game.rattleRing--;
@@ -2221,6 +2236,65 @@ function addVenomSplat(x, y) {
     game.splats.push({ x, y, t: 0, bits, purple: rawRandom() < 0.4 });
 }
 
+// Where the water's surface is drawn (droplets land on it).
+const VENOM_SURFACE_Y = CONFIG.WATER_LEVEL + 18;
+
+// A droplet's position at spit tick t (null before it breaks off the stream).
+function globPos(sp, d, t) {
+    const age = t - d.born;
+    if (age < 0) return null;
+    const ST = CONFIG.SPECIAL.VENOM_STREAM_TICKS;
+    const p = Math.min(1, age / (ST * 1.2));
+    const dist = d.reach * (0.25 + 0.75 * p);
+    return { x: sp.x + Math.cos(d.a) * dist * sp.f, y: sp.y + Math.sin(d.a) * dist + age * age * 0.035 };
+}
+
+function addVenomSlick(x) {
+    if (game.slicks.length > 30) return;
+    game.slicks.push({ x, t: 0, w: 14 + rawRandom() * 12, purple: rawRandom() < 0.35 });
+}
+
+// Venom slicks on the water: a ring spreading out, and a flat purple-green
+// patch fading over 1.5 s.
+function drawVenomSlicks(ctx) {
+    if (!game.slicks.length) return;
+    const T = CONFIG.SPECIAL.VENOM_SLICK_TICKS;
+    ctx.save();
+    for (const s of game.slicks) {
+        const k = s.t / T;
+        const y = VENOM_SURFACE_Y;
+        // patch
+        ctx.globalAlpha = 0.55 * (1 - k);
+        ctx.beginPath(); ctx.ellipse(s.x, y, s.w * (0.6 + 0.6 * Math.min(1, k * 3)), 4.5, 0, 0, Math.PI * 2);
+        ctx.fillStyle = s.purple ? '#9a5bd0' : '#6cc83e'; ctx.fill();
+        // ring
+        if (k < 0.45) {
+            const rk = k / 0.45;
+            ctx.globalAlpha = 0.8 * (1 - rk);
+            ctx.beginPath(); ctx.ellipse(s.x, y, 6 + rk * s.w * 1.6, 2 + rk * 5, 0, 0, Math.PI * 2);
+            ctx.lineWidth = 2; ctx.strokeStyle = '#c9ff8a'; ctx.stroke();
+        }
+    }
+    ctx.restore();
+}
+
+// The puff at Jade's mouth as she spits.
+function drawVenomPuff(ctx, sp) {
+    const P = CONFIG.SPECIAL.VENOM_PUFF_TICKS;
+    if (sp.t > P) return;
+    const k = sp.t / P;
+    ctx.save();
+    ctx.globalAlpha = 0.85 * (1 - k);
+    for (let i = 0; i < 4; i++) {
+        const a = (i - 1.5) * 0.45;
+        const d = 6 + k * 18;
+        const x = sp.x + Math.cos(a) * d * sp.f, y = sp.y + Math.sin(a) * d - k * 6;
+        ctx.beginPath(); ctx.arc(x, y, 4 + k * 6, 0, Math.PI * 2);
+        ctx.fillStyle = i % 2 ? '#b7e88a' : '#c9a3e8'; ctx.fill();
+    }
+    ctx.restore();
+}
+
 // The venom spit: a faint mist over the cone (the area it reaches), three
 // wobbly glossy streams from the mouth, then round droplets arcing down.
 function drawVenomSpit(ctx) {
@@ -2242,6 +2316,7 @@ function drawVenomSpit(ctx) {
     const a0 = f > 0 ? -sp.maxA : Math.PI - sp.maxA, a1 = f > 0 ? sp.maxA : Math.PI + sp.maxA;
     ctx.arc(sp.x, sp.y, R * grow, a0, a1);
     ctx.closePath(); ctx.fill();
+    drawVenomPuff(ctx, sp);
     // Streams: a wobbly jet led by a fat glossy blob, sagging under gravity;
     // the tail leaves the mouth a little after the head lands.
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -2269,20 +2344,18 @@ function drawVenomSpit(ctx) {
         line(); ctx.lineWidth = Math.max(1.2, w * 0.22); ctx.strokeStyle = 'rgba(235, 255, 210, 0.75)'; ctx.stroke();
         ctx.beginPath(); ctx.arc(hx - hr * 0.3, hy - hr * 0.35, hr * 0.28, 0, Math.PI * 2); ctx.fillStyle = 'rgba(245, 255, 235, 0.95)'; ctx.fill();
     }
-    // Droplets: break off the stream and arc down with gravity
+    // Droplets: break off the stream and arc down with gravity (until they land)
     const dark = new Path2D(), green = new Path2D(), purple = new Path2D(), shine = new Path2D();
     for (const d of sp.globs) {
-        const age = t - d.born;
-        if (age < 0) continue;
-        const p = Math.min(1, age / (ST * 1.2));
-        const dist = d.reach * (0.25 + 0.75 * p);
-        const x = sp.x + Math.cos(d.a) * dist * f, y = sp.y + Math.sin(d.a) * dist + age * age * 0.09;
-        const r = d.r * (1 - k * 0.3);
+        if (d.landed) continue;
+        const g = globPos(sp, d, t);
+        if (!g) continue;
+        const x = g.x, y = g.y, r = d.r;
         dark.moveTo(x + r + 1.5, y); dark.arc(x, y, r + 1.5, 0, Math.PI * 2);
         (d.purple ? purple : green).moveTo(x + r, y); (d.purple ? purple : green).arc(x, y, r, 0, Math.PI * 2);
         shine.moveTo(x - r * 0.3 + r * 0.35, y - r * 0.35); shine.arc(x - r * 0.3, y - r * 0.35, r * 0.35, 0, Math.PI * 2);
     }
-    ctx.globalAlpha = fade;
+    ctx.globalAlpha = 1;
     ctx.fillStyle = '#1d3a1f'; ctx.fill(dark);
     ctx.fillStyle = '#7ed34a'; ctx.fill(green);
     ctx.fillStyle = '#b062e8'; ctx.fill(purple);
@@ -2312,6 +2385,7 @@ function drawSpecialFx(ctx) {
         ctx.fillStyle = '#e8ffd0'; ctx.fill(shine);
         ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(29, 58, 31, 0.8)'; ctx.stroke(bub); ctx.lineWidth = 1; ctx.strokeStyle = '#a6f06a'; ctx.stroke(bub);
     }
+    drawVenomSlicks(ctx);
     drawVenomSpit(ctx);
     drawHealSparks(ctx);
     // Splats where the venom hits a frog
@@ -3084,6 +3158,7 @@ function startGame() {
     game.rattleAt = null;
     game.drips = [];
     game.splats = [];
+    game.slicks = [];
     game.healSparks = [];
     game.bonusTally = null;
     game.totalDamage = 0;

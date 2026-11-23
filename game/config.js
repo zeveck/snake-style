@@ -86,8 +86,10 @@ const CONFIG = {
         VENOM_JUMP_MULT: 0.5,           // envenomed hop, jump power
         VENOM_BITE_TIMER_MULT: 0.5,     // envenomed bite timer counts at half speed
         VENOM_POSE_TICKS: 20,       // Jade shows her whip pose (mouth open)
-        VENOM_FAN_TICKS: 26,        // the whole spit effect (stream, droplets, mist)
-        VENOM_STREAM_TICKS: 9,      // the stream's head reaches full range in this many ticks
+        VENOM_FAN_TICKS: 60,        // the whole spit effect (stream, droplets, mist), about 1 s
+        VENOM_STREAM_TICKS: 20,     // the stream's head reaches full range in this many ticks (1/3 s)
+        VENOM_SLICK_TICKS: 90,      // venom slicks on the water fade over 1.5 s
+        VENOM_PUFF_TICKS: 14,       // the puff at Jade's mouth
         VENOM_GLOBS: 16,            // round droplets the stream breaks into
         VENOM_MIST_ALPHA: 0.32,     // the cone mist that shows the area
         VENOM_PULSE_TICKS: 30,      // tinted / normal swap: about twice a second

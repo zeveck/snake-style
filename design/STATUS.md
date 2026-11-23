@@ -45,6 +45,7 @@
 35. "The venom doesn't look very good. It looks too much like a shower of digital squares and not enough like venom, and what happens is unclear."
 36. "There should be some kind of indication of the health refill and the round bonus happening."
 37. `/gamegen --publish`
+38. "The new venom is better but not great, but it still happens too fast to really see/appreciate. Let's try again and run the server locally so I can iterate it some."
 
 ## Settings
 
@@ -98,4 +99,4 @@ https://claude.ai/artifact/6WvSHWnyusdMWQWUR3sM6J (slug 2cab3196-5508-4464-998e-
 
 ## Where things stand
 
-Published (request 37): the new venom look, the time bonus count-up and the clearer heal are live at https://snakestyle.synapticnoise.com/ (checked: game starts, a spit fires, 20 sounds, no errors). Plan files refreshed (gallery 6bfad37); the art page needs no change (no new pictures or sounds). Spent $5.14 of $30. No open issues.
+Request 38: iterating on the venom look with the person; local server at http://localhost:8000 (`?test&freespecial=1` for instant recharge). Venom slowed to ~1 s (stream 20 ticks, effect 60), mouth puff, droplets land as water slicks (1.5 s), frogs tint as the venom reaches them. Not published.
