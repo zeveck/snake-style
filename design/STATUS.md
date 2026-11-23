@@ -58,6 +58,7 @@
 47. "A kinda fiffly complain that may be easy to fix. The new Blaze art is more consistent, but the whip image doesn't have the same outlining the others do. They seem more like black lines while the Blaze whip image the outlines are maybe orangey? Do you see what I'm saying?"
 48. "We should also take out the between round auto-healing. I think it's not necessary now. Make sure to clean it up properly and not just comment it out."
 49. "The outline is better, but now it's really hard to tell there is a rattle on the end of Blaze's tail during a whip."
+50. "During the whip Blaze loses the segment lines on her yellow tummy section? She still feels like she's maybe slightly shrinking some relative to the rest pose?"
 
 ## Settings
 
@@ -111,4 +112,4 @@ https://claude.ai/artifact/6WvSHWnyusdMWQWUR3sM6J (slug 2cab3196-5508-4464-998e-
 
 ## Where things stand
 
-Requests 47–49 done, not yet published: Blaze's whip and swim outlines re-inked (whip outline tapered along the tail, rattle tan like his idle pose's); the between-wave heal removed completely (config, state, code, pop-ups, sparkles, "+N" float, sfx_heal, the How to Play tip, its CSS; README, design and art page updated; the art page's gallery copy is changed locally and goes up with the next publish). Checked: a wave clear keeps health, hearts still +10 with the glow, check-special passes, no errors. Local server at http://localhost:8000. Spent $5.14 of $30.
+Requests 47–49 done, not yet published: Blaze's whip and swim outlines re-inked (whip outline tapered along the tail, rattle tan like his idle pose's; belly scale lines; drawn at 120 wide); the between-wave heal removed completely (config, state, code, pop-ups, sparkles, "+N" float, sfx_heal, the How to Play tip, its CSS; README, design and art page updated; the art page's gallery copy is changed locally and goes up with the next publish). Checked: a wave clear keeps health, hearts still +10 with the glow, check-special passes, no errors. Local server at http://localhost:8000. Spent $5.14 of $30.
