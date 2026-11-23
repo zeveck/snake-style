@@ -49,6 +49,10 @@
 39. "Let's try more smaller bubbles and get get rid of the squiggly bits."
 40. "I don't think we need the glowing cone."
 41. "the only thing that's weird is it all comes out of where i was at the moment i hit the button even if i'm in motion. too hard to track with my mouth?"
+42. "The rattle effect is confusing. Why do the frogs get little white bars?"
+43. "Let's try the tremble and !. The effect doesn't last long enough to be interesting. venom is clearly waaaaaay better"
+44. "By the effect doesn't last long enough, I meant, the effect on the frogs. fleeing for 2 seconds barely matters"
+45. "Better, but maybe they should hop away at higher speed or something. How long is the window they retreat for now?"
 
 ## Settings
 
@@ -102,4 +106,4 @@ https://claude.ai/artifact/6WvSHWnyusdMWQWUR3sM6J (slug 2cab3196-5508-4464-998e-
 
 ## Where things stand
 
-Request 38: iterating on the venom look with the person; local server at http://localhost:8000 (`?test&freespecial=1` for instant recharge). Venom slowed to ~1 s (stream 20 ticks, effect 60), mouth puff, droplets land as water slicks (1.5 s), frogs tint as the venom reaches them. Not published.
+Requests 38–45: iterating on the specials with the person at http://localhost:8000 (`?test&freespecial=1` recharges instantly). Venom: a spray of ~70 small droplets that follows Jade's mouth, mouth puff, splats, slicks, no cone. Rattle: three sound waves from the tail, "!" over scared frogs plus a tremble, flee 4 s (was 2), scared frogs hop 1.8x faster and more often. check-special passes. Not published.

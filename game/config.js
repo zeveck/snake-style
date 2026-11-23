@@ -96,11 +96,14 @@ const CONFIG = {
         DRIP_EVERY_TICKS: 20,       // at most one new drip per envenomed frog this often
         DRIP_MAX: 120,              // drips on screen
         RATTLE_RADIUS: 220,
-        RATTLE_TICKS: 120,          // 2 s fleeing
+        RATTLE_TICKS: 240,          // 4 s fleeing (was 2 s: too short to matter)
         RATTLE_COOLDOWN: 600,       // 10 s
+        RATTLE_FLEE_SPEED: 1.8,     // scared frogs hop away this much faster
+        RATTLE_FLEE_HOP_TICKS: 20,  // and hop again after 10-30 ticks (normally 40-100)
         RATTLE_EDGE: 60,            // within this of the arena's side, flee toward the centre
-        RATTLE_RING_TICKS: 12,
-        RATTLE_WIGGLE_TICKS: 24,    // Blaze's tail shake, ~0.4 s
+        RATTLE_RING_TICKS: 44,      // three sound waves, ~0.7 s
+        RATTLE_TREMBLE_TICKS: 24,   // scared frogs tremble for the first 0.4 s
+        RATTLE_WIGGLE_TICKS: 44,    // Blaze's tail shake, ~0.7 s
         RATTLE_KNOCK_VY: -6,
         RATTLE_KNOCK_VX: 4,
         BUFFER_TICKS: 15,           // a press this close to ready is kept and fires when ready

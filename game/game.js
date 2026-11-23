@@ -1093,7 +1093,8 @@ class Frog extends Entity {
         if (target && this.onGround && this.jumpTimer > this.jumpCooldown) {
             this.jumpTowards(target);
             this.jumpTimer = 0;
-            this.jumpCooldown = Math.random() * 60 + 40;
+            // scared frogs hop again sooner, so the crowd keeps scattering
+            this.jumpCooldown = this.fleeing > 0 ? Math.random() * S.RATTLE_FLEE_HOP_TICKS + 10 : Math.random() * 60 + 40;
         }
 
         // Attack nearby players
@@ -1132,7 +1133,8 @@ class Frog extends Entity {
         }
         const venom = this.envenomed > 0;
         this.facing = direction;
-        this.vx = direction * (Math.random() * 3 + 2) * (venom ? S.VENOM_SPEED_MULT : 1);
+        const flee = this.fleeing > 0 || this.forcedJump ? S.RATTLE_FLEE_SPEED : 1;
+        this.vx = direction * (Math.random() * 3 + 2) * (venom ? S.VENOM_SPEED_MULT : 1) * flee;
         this.vy = -this.jumpPower * (venom ? S.VENOM_JUMP_MULT : 1);
     }
 
@@ -2152,7 +2154,7 @@ function rattle(p) {
         }
     }
     game.rattleRing = S.RATTLE_RING_TICKS;
-    game.rattleAt = { x: cx, y: cy };
+    game.rattleAt = { x: cx - p.facing * 18, y: cy + 8 };   // from his tail
     p.rattleTicks = S.RATTLE_WIGGLE_TICKS;
     AudioEngine.play('rattle');
 }
@@ -2196,22 +2198,43 @@ function updateSpecialFx() {
 
 // Fleeing frogs in the air: two small white motion ticks behind each, all in
 // one dark path and one white path (a swarm can have hundreds).
+// Scared by the rattle: the frog trembles for the first moment.
+function drawFrogShaken(ctx, f) {
+    const S = CONFIG.SPECIAL;
+    const since = S.RATTLE_TICKS - (f.fleeing || 0);
+    if (f.alive && f.fleeing > 0 && since < S.RATTLE_TREMBLE_TICKS && !REDUCE_MOTION.matches) {
+        const dx = (game.tick + f.id) % 4 < 2 ? -2 : 2;
+        ctx.save(); ctx.translate(dx, 0); f.draw(ctx); ctx.restore();
+    } else {
+        f.draw(ctx);
+    }
+}
+
+// A "!" over every frog fleeing the rattle: pops in, stays while it can't
+// bite, blinks in its last third of a second.
 function drawFleeTicks(ctx) {
+    const S = CONFIG.SPECIAL;
     let any = false;
-    const dark = new Path2D(), white = new Path2D();
+    const dark = new Path2D(), yellow = new Path2D();
     for (let i = 0; i < game.enemies.length; i++) {
         const f = game.enemies[i];
-        if (!(f.fleeing > 0) || f.onGround || !f.alive) continue;
+        if (!(f.fleeing > 0) || !f.alive) continue;
+        if (f.fleeing < 20 && Math.floor(f.fleeing / 4) % 2 === 0) continue;
         any = true;
-        const back = f.vx >= 0 ? -1 : 1;
-        const x0 = back < 0 ? f.x - 12 : f.x + f.width + 2;
-        const y1 = f.y + f.height * 0.3, y2 = f.y + f.height * 0.62;
-        dark.rect(x0 - 1, y1 - 1, 12, 5); dark.rect(x0 - 1 + back * 3, y2 - 1, 12, 5);
-        white.rect(x0, y1, 10, 3); white.rect(x0 + back * 3, y2, 10, 3);
+        const since = S.RATTLE_TICKS - f.fleeing;
+        const pop = since < 6 ? 0.5 + since / 12 : 1;   // pops in
+        const u = Math.max(1, Math.round(3 * pop));      // pixel size
+        const cx = Math.round(f.x + f.width / 2), top = Math.round(f.y - 6 - 6 * u);
+        // bar 1u wide x 4u tall, dot 1u, as chunky pixels with a dark outline
+        const w = 2 * u, bar = 4 * u;
+        dark.rect(cx - w / 2 - u, top - u, w + 2 * u, bar + 2 * u);
+        dark.rect(cx - w / 2 - u, top + bar + u - u, w + 2 * u, w + 2 * u);
+        yellow.rect(cx - w / 2, top, w, bar);
+        yellow.rect(cx - w / 2, top + bar + u, w, w);
     }
     if (!any) return;
     ctx.fillStyle = '#1d3a1f'; ctx.fill(dark);
-    ctx.fillStyle = '#ffffff'; ctx.fill(white);
+    ctx.fillStyle = '#f2d33a'; ctx.fill(yellow);
 }
 
 // Envenomed sprites scaled into the sprite cache before the first spit, so it
@@ -2413,23 +2436,27 @@ function drawSpecialFx(ctx) {
         }
         ctx.globalAlpha = 1;
     }
-    // The rattle: rippling arcs expanding to the radius over 12 ticks
+    // The rattle: three sound waves rippling out from his tail, one after another
     if (game.rattleRing > 0 && game.rattleAt) {
-        const k = 1 - game.rattleRing / S.RATTLE_RING_TICKS;
-        const ease = 1 - (1 - k) * (1 - k);
+        const T = S.RATTLE_RING_TICKS, age = T - game.rattleRing;
         ctx.save();
-        for (let ring = 0; ring < 2; ring++) {
-            const R = 30 + (S.RATTLE_RADIUS - 30) * ease * (ring === 0 ? 1 : 0.78);
-            ctx.globalAlpha = (1 - k * 0.5) * (ring === 0 ? 1 : 0.7);
-            const segs = 12;
-            for (let i = 0; i < segs; i++) {
-                const a0 = (i / segs) * Math.PI * 2 + ring * 0.26, a1 = a0 + (Math.PI * 2 / segs) * 0.62;
-                const wob = Math.sin(i * 2.1 + game.rattleRing) * 4;
-                ctx.beginPath();
-                ctx.arc(game.rattleAt.x, game.rattleAt.y, R + wob, a0, a1);
-                ctx.lineWidth = 10; ctx.strokeStyle = '#1d3a1f'; ctx.stroke();
-                ctx.lineWidth = 5; ctx.strokeStyle = ring === 0 ? '#ffb347' : '#f2d33a'; ctx.stroke();
+        for (let w = 0; w < 3; w++) {
+            const life = 26, k = (age - w * 7) / life;
+            if (k < 0 || k > 1) continue;
+            const ease = 1 - (1 - k) * (1 - k);
+            const R = 22 + (S.RATTLE_RADIUS - 22) * ease;
+            ctx.globalAlpha = (1 - k) * 0.95;
+            ctx.beginPath();
+            const N = 72;
+            for (let i = 0; i <= N; i++) {
+                const a = (i / N) * Math.PI * 2;
+                const r = R + Math.sin(a * 14 + age * 0.9 + w) * (3 - 2 * k);
+                const x = game.rattleAt.x + Math.cos(a) * r, y = game.rattleAt.y + Math.sin(a) * r * 0.82;
+                if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
             }
+            ctx.closePath();
+            ctx.lineWidth = 9 - 4 * k; ctx.strokeStyle = '#1d3a1f'; ctx.stroke();
+            ctx.lineWidth = 5 - 2 * k; ctx.strokeStyle = w === 1 ? '#f2d33a' : '#ffb347'; ctx.stroke();
         }
         ctx.restore();
     }
@@ -3832,9 +3859,9 @@ function render(alpha = 1) {
     let golds = null;
     for (let i = 0; i < game.enemies.length; i++) {
         const e = game.enemies[i];
-        if (e.gold) (golds || (golds = [])).push(e); else e.draw(ctx);
+        if (e.gold) (golds || (golds = [])).push(e); else drawFrogShaken(ctx, e);
     }
-    if (golds) for (const g of golds) { g.draw(ctx); if (g.alive) drawTwinkle(ctx, g); }
+    if (golds) for (const g of golds) { drawFrogShaken(ctx, g); if (g.alive) drawTwinkle(ctx, g); }
 
     if (game.player && !game.player.dead) drawPowerFx(ctx, game.player);
     drawSpecialFx(ctx);
