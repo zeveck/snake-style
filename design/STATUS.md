@@ -54,6 +54,7 @@
 44. "By the effect doesn't last long enough, I meant, the effect on the frogs. fleeing for 2 seconds barely matters"
 45. "Better, but maybe they should hop away at higher speed or something. How long is the window they retreat for now?"
 46. "Okay. This is good. Blaze's graphics/size don't feel as consistent as Jade's -- in particular, the whip feels like the size/color goes off. We like our graphics, but need to adjust so it feels better. Let's fix that and publish."
+    - (publish, as asked in request 46)
 
 ## Settings
 
@@ -107,4 +108,4 @@ https://claude.ai/artifact/6WvSHWnyusdMWQWUR3sM6J (slug 2cab3196-5508-4464-998e-
 
 ## Where things stand
 
-Requests 38–45: iterating on the specials with the person at http://localhost:8000 (`?test&freespecial=1` recharges instantly). Venom: a spray of ~70 small droplets that follows Jade's mouth, mouth puff, splats, slicks, no cone. Rattle: three sound waves from the tail, "!" over scared frogs plus a tremble, flee 4 s (was 2), scared frogs hop 1.8x faster and more often. check-special passes. Not published.
+Requests 38–46 done and being published: venom spray, rattle (4 s flee, faster, "!" and tremble, sound waves), Blaze's poses made consistent. Spent $5.14 of $30.
