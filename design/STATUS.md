@@ -44,6 +44,7 @@
 34. `/gamegen --publish`
 35. "The venom doesn't look very good. It looks too much like a shower of digital squares and not enough like venom, and what happens is unclear."
 36. "There should be some kind of indication of the health refill and the round bonus happening."
+37. `/gamegen --publish`
 
 ## Settings
 
