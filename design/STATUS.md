@@ -98,4 +98,4 @@ https://claude.ai/artifact/6WvSHWnyusdMWQWUR3sM6J (slug 2cab3196-5508-4464-998e-
 
 ## Where things stand
 
-Requests 35–36 done, not yet published: venom redrawn as liquid (mist cone, goo jets, round droplets, splats, "SLOWED ×N", round drips and bubbles); time bonus counts up as the bar drains; heal shows "+N HEALTH", sparkles, a glowing bar and "+N" by the bar. Checked: tick-by-tick canvas frames, desktop and phone screenshots, check-special passes, wave-1 bot, no console errors. Spent $5.14 of $30.
+Published (request 37): the new venom look, the time bonus count-up and the clearer heal are live at https://snakestyle.synapticnoise.com/ (checked: game starts, a spit fires, 20 sounds, no errors). Plan files refreshed (gallery 6bfad37); the art page needs no change (no new pictures or sounds). Spent $5.14 of $30. No open issues.
