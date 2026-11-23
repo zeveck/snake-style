@@ -114,3 +114,10 @@ Every picture made from the snake sprites was remade from the current ones ($0, 
 | icon_rattle | `game/graphics/ui/icon_rattle.png` (136) | code from `blaze_idle`, arcs at the rattle | 2 | $0 | |
 
 Issue #5 spend: $0.96. Total spent: **$5.14** of $30.
+
+## Change (request 46): Blaze's poses made consistent
+
+Play showed Blaze's whip pose "goes off" in size and colour next to his other poses ($0, code, Pillow; originals kept in `.gamegen/originals/pre-blaze-match/`):
+- `game/graphics/blaze_extended.png` (whip): colour-matched to `blaze_idle` (hue shifted ~7° toward orange, saturation and brightness mapped to the idle pose's, shading kept); the bright yellow belly stripe softened toward his idle pose's peach belly. Drawn at 100 px wide instead of 85, so his head is the size it is in his idle pose (the whip's hit reach is separate and unchanged).
+- `game/graphics/blaze_swimming.png`: colour-matched the same way (it was redder and brighter too). Rolling and jumping were already close: unchanged.
+- `game/graphics/ui/icon_whip_blaze.png`: rebuilt from the new whip pose with the same outline routine.

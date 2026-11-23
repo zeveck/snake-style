@@ -53,6 +53,7 @@
 43. "Let's try the tremble and !. The effect doesn't last long enough to be interesting. venom is clearly waaaaaay better"
 44. "By the effect doesn't last long enough, I meant, the effect on the frogs. fleeing for 2 seconds barely matters"
 45. "Better, but maybe they should hop away at higher speed or something. How long is the window they retreat for now?"
+46. "Okay. This is good. Blaze's graphics/size don't feel as consistent as Jade's -- in particular, the whip feels like the size/color goes off. We like our graphics, but need to adjust so it feels better. Let's fix that and publish."
 
 ## Settings
 
