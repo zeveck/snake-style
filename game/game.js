@@ -448,7 +448,10 @@ const game = {
     spit: null,                // the venom droplet fan in flight
     rattleRing: 0,             // ticks left on the rattle's ring
     rattleAt: null,            // where the ring is centred
-    drips: [],                 // venom drips under envenomed frogs
+    drips: [],                 // venom drips and bubbles on envenomed frogs
+    splats: [],                // venom splats where the spit hits frogs
+    healSparks: [],            // green plus-sparkles when the snake heals
+    bonusTally: null,          // the time bonus counting up as the timer bar drains
     totalDamage: 0,            // damage taken this run (balance runs)
     waveSpecials: 0,           // specials used this wave
     runLog: [],                // per wave: { wave, damage, specials, score }
@@ -1078,8 +1081,12 @@ class Frog extends Entity {
         // Venom drips: one new drip per frog at most every 20 ticks, ~120 on screen.
         if (this.envenomed > 0 && game.tick - this.lastDrip >= S.DRIP_EVERY_TICKS && game.drips.length < S.DRIP_MAX) {
             this.lastDrip = game.tick;
-            const dx = this.x + this.width * (0.3 + Math.random() * 0.4), dy = this.y + this.height * 0.8;
-            game.drips.push({ x: dx, y: dy, prevX: dx, prevY: dy, vy: 0.5, life: 24 });
+            const dx = this.x + this.width * (0.3 + rawRandom() * 0.4), dy = this.y + this.height * 0.8;
+            // Alternate a falling venom drop and a small bubble rising off the frog.
+            const bubble = (this.dripN = (this.dripN || 0) + 1) % 3 === 0;
+            game.drips.push(bubble
+                ? (() => { const bx = this.x + this.width * (0.25 + rawRandom() * 0.5), by = this.y + 2; return { x: bx, y: by, prevX: bx, prevY: by, vy: -0.6, life: 26, bubble: true, r: 2 + rawRandom() * 2 }; })()
+                : { x: dx, y: dy, prevX: dx, prevY: dy, vy: 0.5, life: 24 });
         }
 
         if (target && this.onGround && this.jumpTimer > this.jumpCooldown) {
@@ -2070,13 +2077,28 @@ function venomSpit(p) {
     }
     for (const e of caught) venomHit(e, p);
     p.spitTicks = S.VENOM_POSE_TICKS;
-    // The droplet fan (code-drawn, not the particle pool)
-    const drops = [];
-    for (let i = 0; i < S.VENOM_FAN_DROPS; i++) {
-        const a = (Math.random() * 2 - 1) * maxA;
-        drops.push({ a, sp: 0.45 + Math.random() * 0.55, purple: i % 3 === 0, size: 6 + (i % 3) * 2 });
+    // The spit (code-drawn, not the particle pool): a wobbly stream, round
+    // droplets with gravity, a faint mist over the cone, and a splat on each
+    // frog as the venom reaches it. Drawing only: the hits happened above.
+    const R = rawRandom;
+    const mouthX = cx + f * 22, mouthY = cy - 4;
+    const jets = [{ a: (R() - 0.5) * 0.08, len: 1, w: 9, ph: R() * 6 },
+        { a: -0.55 * maxA, len: 0.6, w: 5, ph: R() * 6 }, { a: 0.5 * maxA, len: 0.55, w: 5, ph: R() * 6 }];
+    const globs = [];
+    for (let i = 0; i < S.VENOM_GLOBS; i++) {
+        const a = (R() * 2 - 1) * maxA * 0.95;
+        const reach = S.VENOM_RANGE * (0.35 + R() * 0.65);
+        globs.push({ a, reach, born: Math.floor(R() * (S.VENOM_STREAM_TICKS - 2)) + 2, r: 3.5 + R() * 4, purple: i % 4 === 0 });
     }
-    game.spit = { x: cx + f * 22, y: cy - 4, f, t: 0, drops };
+    const speed = S.VENOM_RANGE / S.VENOM_STREAM_TICKS;
+    const hits = caught.slice(0, 40).map(e => {
+        const ex = e.x + e.width / 2, ey = e.y + e.height / 2;
+        return { x: ex, y: ey, at: Math.max(1, Math.round(Math.hypot(ex - mouthX, ey - mouthY) / speed)), done: false };
+    });
+    game.spit = { x: mouthX, y: mouthY, f, t: 0, maxA, jets, globs, hits };
+    if (caught.length) {
+        addKeptPopup({ x: cx + f * 110, y: cy - 70, life: 70, text: `SLOWED ×${caught.length}`, color: '#c9ff8a', stroke: '#6a2f8f' });
+    }
     AudioEngine.play('venom');
 }
 
@@ -2129,14 +2151,25 @@ function rattle(p) {
 }
 
 function updateSpecialFx() {
-    if (game.spit && ++game.spit.t > CONFIG.SPECIAL.VENOM_FAN_TICKS) game.spit = null;
+    const sp = game.spit;
+    if (sp) {
+        sp.t++;
+        for (const h of sp.hits) {
+            if (!h.done && sp.t >= h.at) { h.done = true; addVenomSplat(h.x, h.y); }
+        }
+        if (sp.t > CONFIG.SPECIAL.VENOM_FAN_TICKS) game.spit = null;
+    }
+    const sl = game.splats;
+    for (let i = sl.length - 1; i >= 0; i--) if (++sl[i].t > 18) sl.splice(i, 1);
+    const hs = game.healSparks;
+    for (let i = hs.length - 1; i >= 0; i--) { const q = hs[i]; q.y += q.vy; q.x += Math.sin(q.life * 0.3) * 0.3; if (--q.life <= 0) hs.splice(i, 1); }
     if (game.rattleRing > 0) game.rattleRing--;
     const d = game.drips;
     for (let i = d.length - 1; i >= 0; i--) {
         const q = d[i];
         q.prevX = q.x; q.prevY = q.y;
-        q.vy = Math.min(q.vy + 0.25, 5);
-        q.y += q.vy;
+        if (q.bubble) { q.y += q.vy; q.x += Math.sin((q.life + q.r) * 0.5) * 0.4; }
+        else { q.vy = Math.min(q.vy + 0.25, 5); q.y += q.vy; }
         if (--q.life <= 0 || q.y > CONFIG.WATER_LEVEL + 50) d.splice(i, 1);
     }
 }
@@ -2181,35 +2214,119 @@ function prewarmVenomSprites() {
     }
 }
 
+function addVenomSplat(x, y) {
+    if (game.splats.length > 40) return;
+    const bits = [];
+    for (let i = 0; i < 4; i++) bits.push({ a: -Math.PI * (0.15 + 0.7 * (i / 3)) + (rawRandom() - 0.5) * 0.4, v: 0.5 + rawRandom() * 0.5, r: 2.5 + rawRandom() * 1.5 });
+    game.splats.push({ x, y, t: 0, bits, purple: rawRandom() < 0.4 });
+}
+
+// The venom spit: a faint mist over the cone (the area it reaches), three
+// wobbly glossy streams from the mouth, then round droplets arcing down.
+function drawVenomSpit(ctx) {
+    const sp = game.spit;
+    if (!sp) return;
+    const S = CONFIG.SPECIAL, T = S.VENOM_FAN_TICKS, ST = S.VENOM_STREAM_TICKS;
+    const t = sp.t, k = t / T, f = sp.f, R = S.VENOM_RANGE;
+    const fade = k < 0.6 ? 1 : Math.max(0, 1 - (k - 0.6) / 0.4);
+    ctx.save();
+    // Mist: the cone itself, so the reach is clear
+    const grow = Math.min(1, t / ST);
+    const g = ctx.createRadialGradient(sp.x, sp.y, 4, sp.x, sp.y, R * grow + 1);
+    g.addColorStop(0, `rgba(140, 224, 74, ${S.VENOM_MIST_ALPHA * fade})`);
+    g.addColorStop(0.7, `rgba(176, 98, 232, ${S.VENOM_MIST_ALPHA * 0.8 * fade})`);
+    g.addColorStop(1, 'rgba(176, 98, 232, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(sp.x, sp.y);
+    const a0 = f > 0 ? -sp.maxA : Math.PI - sp.maxA, a1 = f > 0 ? sp.maxA : Math.PI + sp.maxA;
+    ctx.arc(sp.x, sp.y, R * grow, a0, a1);
+    ctx.closePath(); ctx.fill();
+    // Streams: a wobbly jet led by a fat glossy blob, sagging under gravity;
+    // the tail leaves the mouth a little after the head lands.
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const j of sp.jets) {
+        const L = R * j.len;
+        const head = L * Math.min(1, t / ST), tail = L * Math.max(0, (t - ST * 0.7) / ST);
+        if (head - tail < 4) continue;
+        const N = 10, pts = [];
+        for (let i = 0; i <= N; i++) {
+            const d = tail + (head - tail) * (i / N);
+            const wob = Math.sin(d * 0.06 + j.ph + t * 0.7) * 4 * Math.min(1, d / 60);
+            const sag = (d / R) * (d / R) * 26;
+            pts.push([sp.x + Math.cos(j.a) * d * f, sp.y + Math.sin(j.a) * d + wob + sag]);
+        }
+        const line = () => { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i <= N; i++) ctx.lineTo(pts[i][0], pts[i][1]); };
+        const w = j.w * (0.6 + 0.4 * fade);
+        const [hx, hy] = pts[N], hr = w * 0.85;
+        ctx.globalAlpha = fade;
+        // outline, body, highlight
+        line(); ctx.lineWidth = w + 4; ctx.strokeStyle = '#1d3a1f'; ctx.stroke();
+        ctx.beginPath(); ctx.arc(hx, hy, hr + 2, 0, Math.PI * 2); ctx.fillStyle = '#1d3a1f'; ctx.fill();
+        line(); ctx.lineWidth = w; ctx.strokeStyle = '#6cc83e'; ctx.stroke();
+        ctx.beginPath(); ctx.arc(hx, hy, hr, 0, Math.PI * 2); ctx.fillStyle = '#9a5bd0'; ctx.fill();
+        ctx.beginPath(); ctx.arc(hx, hy, hr * 0.62, 0, Math.PI * 2); ctx.fillStyle = '#7fd448'; ctx.fill();
+        line(); ctx.lineWidth = Math.max(1.2, w * 0.22); ctx.strokeStyle = 'rgba(235, 255, 210, 0.75)'; ctx.stroke();
+        ctx.beginPath(); ctx.arc(hx - hr * 0.3, hy - hr * 0.35, hr * 0.28, 0, Math.PI * 2); ctx.fillStyle = 'rgba(245, 255, 235, 0.95)'; ctx.fill();
+    }
+    // Droplets: break off the stream and arc down with gravity
+    const dark = new Path2D(), green = new Path2D(), purple = new Path2D(), shine = new Path2D();
+    for (const d of sp.globs) {
+        const age = t - d.born;
+        if (age < 0) continue;
+        const p = Math.min(1, age / (ST * 1.2));
+        const dist = d.reach * (0.25 + 0.75 * p);
+        const x = sp.x + Math.cos(d.a) * dist * f, y = sp.y + Math.sin(d.a) * dist + age * age * 0.09;
+        const r = d.r * (1 - k * 0.3);
+        dark.moveTo(x + r + 1.5, y); dark.arc(x, y, r + 1.5, 0, Math.PI * 2);
+        (d.purple ? purple : green).moveTo(x + r, y); (d.purple ? purple : green).arc(x, y, r, 0, Math.PI * 2);
+        shine.moveTo(x - r * 0.3 + r * 0.35, y - r * 0.35); shine.arc(x - r * 0.3, y - r * 0.35, r * 0.35, 0, Math.PI * 2);
+    }
+    ctx.globalAlpha = fade;
+    ctx.fillStyle = '#1d3a1f'; ctx.fill(dark);
+    ctx.fillStyle = '#7ed34a'; ctx.fill(green);
+    ctx.fillStyle = '#b062e8'; ctx.fill(purple);
+    ctx.fillStyle = 'rgba(240, 255, 225, 0.9)'; ctx.fill(shine);
+    ctx.restore();
+}
+
 function drawSpecialFx(ctx) {
     const S = CONFIG.SPECIAL;
     drawFleeTicks(ctx);
-    // Drips (rects only, one path per colour)
+    // Drips (round drops) and bubbles: one path per colour
     if (game.drips.length) {
-        const dark = new Path2D(), green = new Path2D();
-        for (const q of game.drips) { dark.rect(q.x - 1, q.y - 1, 5, 7); green.rect(q.x, q.y, 3, 5); }
+        const dark = new Path2D(), green = new Path2D(), shine = new Path2D(), bub = new Path2D();
+        for (const q of game.drips) {
+            if (q.bubble) {
+                bub.moveTo(q.x + q.r, q.y); bub.arc(q.x, q.y, q.r, 0, Math.PI * 2);
+                continue;
+            }
+            // a teardrop: round bottom, pointed top
+            const x = q.x + 1.5, y = q.y + 3;
+            dark.moveTo(x, y - 6); dark.quadraticCurveTo(x + 4.5, y - 1, x + 4.5, y + 1); dark.arc(x, y + 1, 4.5, 0, Math.PI); dark.quadraticCurveTo(x - 4.5, y - 1, x, y - 6);
+            green.moveTo(x, y - 4); green.quadraticCurveTo(x + 3, y - 0.5, x + 3, y + 1); green.arc(x, y + 1, 3, 0, Math.PI); green.quadraticCurveTo(x - 3, y - 0.5, x, y - 4);
+            shine.rect(x - 1.5, y - 0.5, 1.5, 1.5);
+        }
         ctx.fillStyle = '#1d3a1f'; ctx.fill(dark);
         ctx.fillStyle = '#8be04a'; ctx.fill(green);
+        ctx.fillStyle = '#e8ffd0'; ctx.fill(shine);
+        ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(29, 58, 31, 0.8)'; ctx.stroke(bub); ctx.lineWidth = 1; ctx.strokeStyle = '#a6f06a'; ctx.stroke(bub);
     }
-    // The spit: a fan of green and purple droplets
-    const sp = game.spit;
-    if (sp) {
-        const k = sp.t / S.VENOM_FAN_TICKS;
-        ctx.globalAlpha = k < 0.7 ? 1 : Math.max(0, 1 - (k - 0.7) / 0.3);
-        for (const d of sp.drops) {
-            const r = S.VENOM_RANGE * d.sp * Math.min(1, k * 1.25);
-            const x = Math.round(sp.x + Math.cos(d.a) * r * sp.f), y = Math.round(sp.y + Math.sin(d.a) * r + k * k * 10);
-            const z = d.size;
-            // a short trail back toward the mouth, then the droplet
-            const tx = Math.round(sp.x + Math.cos(d.a) * r * 0.82 * sp.f), ty = Math.round(sp.y + Math.sin(d.a) * r * 0.82 + k * k * 8);
-            ctx.fillStyle = '#1d3a1f';
-            ctx.fillRect(tx - z / 4 - 1, ty - z / 4 - 1, z / 2 + 2, z / 2 + 2);
-            ctx.fillRect(x - z / 2 - 2, y - z / 2 - 2, z + 4, z + 4);
-            ctx.fillStyle = d.purple ? '#b062e8' : '#8be04a';
-            ctx.fillRect(tx - z / 4, ty - z / 4, z / 2, z / 2);
-            ctx.fillRect(x - z / 2, y - z / 2, z, z);
-            ctx.fillStyle = d.purple ? '#e2b8ff' : '#d8ffb0';
-            ctx.fillRect(x - z / 2, y - z / 2, Math.max(2, z / 3), Math.max(2, z / 3));
+    drawVenomSpit(ctx);
+    drawHealSparks(ctx);
+    // Splats where the venom hits a frog
+    if (game.splats.length) {
+        for (const s of game.splats) {
+            const k = s.t / 18;
+            ctx.globalAlpha = 1 - k;
+            const dots = new Path2D(), darkDots = new Path2D();
+            for (const b of s.bits) {
+                const d = b.v * k * 22, x = s.x + Math.cos(b.a) * d, y = s.y + Math.sin(b.a) * d + k * k * 10, r = b.r * (1 - k * 0.4);
+                darkDots.moveTo(x + r + 1.5, y); darkDots.arc(x, y, r + 1.5, 0, Math.PI * 2);
+                dots.moveTo(x + r, y); dots.arc(x, y, r, 0, Math.PI * 2);
+            }
+            ctx.fillStyle = '#1d3a1f'; ctx.fill(darkDots);
+            ctx.fillStyle = s.purple ? '#a35fd6' : '#7fd448'; ctx.fill(dots);
         }
         ctx.globalAlpha = 1;
     }
@@ -2966,6 +3083,9 @@ function startGame() {
     game.rattleRing = 0;
     game.rattleAt = null;
     game.drips = [];
+    game.splats = [];
+    game.healSparks = [];
+    game.bonusTally = null;
     game.totalDamage = 0;
     game.waveSpecials = 0;
     game.runLog = [];
@@ -3126,7 +3246,52 @@ function scheduleHeal() {
     if (target >= CONFIG.HEAL_TOPUP_AT) target = p.maxHealth;
     target = Math.min(p.maxHealth, target);
     game.pendingHeal = target - p.health;
-    if (game.pendingHeal > 0) game.healTimer = CONFIG.HEAL_DELAY_TICKS;
+    if (game.pendingHeal > 0) game.healTimer = CONFIG.HEAL_DELAY_TICKS + (game.bonusTally ? game.bonusTally.T + 6 : 0);
+}
+
+function tickBonusTally() {
+    const tl = game.bonusTally;
+    if (!tl) return;
+    tl.t++;
+    const k = Math.min(1, tl.t / tl.T);
+    const e = 1 - (1 - k) * (1 - k);
+    game.bonus.ticks = Math.round(tl.fromTicks * (1 - e));
+    const per = CONFIG.BONUS.BONUS_PER_SECOND;
+    tl.pu.text = `TIME BONUS +${fmt(Math.round(tl.seconds * e) * per)}`;
+    tl.pu.life = Math.max(tl.pu.life, CONFIG.BONUS.POPUP_TICKS);
+    if (tl.t % 4 === 0 && k < 1) AudioEngine.play('click', { rate: 1 + k, gain: 0.35 });
+    if (tl.t >= tl.T) {
+        tl.pu.text = `TIME BONUS +${fmt(tl.points)}`;
+        AudioEngine.play('combo', { gain: CONFIG.BONUS.SOUND_GAIN });
+        game.bonusTally = null;
+    }
+}
+
+// "+20" floating up beside the health bar itself (HTML, over the HUD).
+function showHealFloat(gain) {
+    const info = document.querySelector('#hud .hud-info');
+    if (!info) return;
+    const el = document.createElement('span');
+    el.className = 'heal-float';
+    el.textContent = `+${gain}`;
+    info.appendChild(el);
+    el.addEventListener('animationend', () => el.remove());
+    setTimeout(() => el.remove(), 2000);
+}
+
+function drawHealSparks(ctx) {
+    const hs = game.healSparks;
+    if (!hs.length) return;
+    const dark = new Path2D(), green = new Path2D();
+    for (const q of hs) {
+        const x = Math.round(q.x), y = Math.round(q.y), s = q.s;
+        dark.rect(x - s - 1, y - 2, 2 * s + 3, 5); dark.rect(x - 2, y - s - 1, 5, 2 * s + 3);
+        green.rect(x - s, y - 1, 2 * s + 1, 3); green.rect(x - 1, y - s, 3, 2 * s + 1);
+    }
+    ctx.save();
+    ctx.fillStyle = '#1d3a1f'; ctx.fill(dark);
+    ctx.fillStyle = '#a6ff7a'; ctx.fill(green);
+    ctx.restore();
 }
 
 function applyHeal() {
@@ -3136,8 +3301,14 @@ function applyHeal() {
     if (!p || p.dead || gain <= 0) return;
     p.health = Math.min(p.maxHealth, p.health + gain);
     game.lastHeal = gain;
-    game.healGlow = 20;
-    addKeptPopup({ x: p.x + p.width / 2, y: p.y - 20, life: 75, text: `+${gain}`, color: '#a6ff7a' });
+    game.healGlow = 50;
+    addKeptPopup({ x: p.x + p.width / 2, y: p.y - 24, life: 80, text: `+${gain} HEALTH`, color: '#a6ff7a', stroke: '#2f7a2f', big: true });
+    // green plus-sparkles rising off the snake
+    for (let i = 0; i < 8; i++) {
+        game.healSparks.push({ x: p.x + p.width * (0.1 + 0.8 * rawRandom()), y: p.y + p.height * (0.2 + 0.6 * rawRandom()),
+            vy: -(0.8 + rawRandom() * 0.8), life: 40 + Math.floor(rawRandom() * 15), s: 3 + Math.floor(rawRandom() * 2) });
+    }
+    showHealFloat(gain);
     AudioEngine.play('heal');
 }
 
@@ -3193,9 +3364,14 @@ function awardBonus() {
     game.lastBonus = { wave: game.wave, seconds, points };
     if (points <= 0) return 0;
     game.score += points;
-    addKeptPopup({ x: CONFIG.CANVAS_WIDTH / 2, y: 170, life: CONFIG.BONUS.POPUP_TICKS,
-        text: `TIME BONUS +${fmt(points)}`, color: '#ffffff', stroke: '#f2d33a', big: true });
-    AudioEngine.play('combo', { gain: CONFIG.BONUS.SOUND_GAIN });
+    // The tally: the timer bar drains to zero while TIME BONUS counts up just
+    // under the wave box; the chime lands when it's done. (The score is
+    // already added, so totals stay exact; this is the picture of it.)
+    const T = CONFIG.BONUS.TALLY_TICKS;
+    const pu = { x: CONFIG.CANVAS_WIDTH / 2, y: 118, life: T + CONFIG.BONUS.POPUP_TICKS,
+        text: 'TIME BONUS +0', color: '#ffffff', stroke: '#f2d33a', big: true, fixed: true };
+    addKeptPopup(pu);
+    game.bonusTally = { t: 0, T, fromTicks: b.ticks, seconds, points, pu, wave: game.wave };
     return points;
 }
 
@@ -3483,6 +3659,7 @@ function update() {
     }
 
     // Healing lands a few ticks after the last frog falls.
+    tickBonusTally();
     if (game.healTimer > 0 && --game.healTimer === 0) applyHeal();
     if (game.healGlow > 0) game.healGlow--;
 
@@ -3514,7 +3691,7 @@ function update() {
     for (let i = game.popups.length - 1; i >= 0; i--) {
         const pu = game.popups[i];
         pu.life--;
-        pu.y -= 0.6;
+        if (!pu.fixed) pu.y -= 0.6;
         if (pu.life <= 0) game.popups.splice(i, 1);
     }
     for (let i = game.flashes.length - 1; i >= 0; i--) {
@@ -3718,7 +3895,7 @@ function updateHUD() {
     if (game.inMultiwave) {
         set('wave', hud.waveNumber, 'textContent', `Waves ${game.startingWave + 1}-${game.multiwaveTarget}`);
     } else {
-        set('wave', hud.waveNumber, 'textContent', `Wave ${game.wave}`);
+        set('wave', hud.waveNumber, 'textContent', `Wave ${game.bonusTally ? game.bonusTally.wave : game.wave}`);
     }
     set('frogs', hud.enemyCount, 'textContent', `Frogs: ${game.enemies.length}`);
 
@@ -3746,7 +3923,7 @@ function updateBonusHUD() {
     if (!hud.bonusTimer) return;
     // The cleared wave's frozen bar hides in the breather: by then the HUD
     // already names the next wave, and the bar isn't that wave's.
-    const show = !!b && b.active && !(b.stopped && game.waveTransitioning);
+    const show = !!b && b.active && (!(b.stopped && game.waveTransitioning) || !!game.bonusTally);
     if (last.btShow !== show) { last.btShow = show; hud.bonusTimer.hidden = !show; }
     if (!show) return;
     const frac = b.limit > 0 ? Math.max(0, b.ticks / (b.limit * 60)) : 0;

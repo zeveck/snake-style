@@ -42,6 +42,8 @@
 32. "The bonus should be for how much time left, but you should probably be given more time as the wave gets harder." → #6 decided: bonus = points per second left (no extra wave multiplier); each wave's time limit grows with its difficulty, set per wave from measured clear times so every wave is about equally tight.
 33. "Sounds good. When all that is in have an agent do a sweep pass to make sure everything is looking good/complete." → plan: finish #5, build #6, then a fresh sweep agent (whole game, all sizes, keys/touch/pad), fix what it finds, report; publish only when asked.
 34. `/gamegen --publish`
+35. "The venom doesn't look very good. It looks too much like a shower of digital squares and not enough like venom, and what happens is unclear."
+36. "There should be some kind of indication of the health refill and the round bonus happening."
 
 ## Settings
 
@@ -95,4 +97,4 @@ https://claude.ai/artifact/6WvSHWnyusdMWQWUR3sM6J (slug 2cab3196-5508-4464-998e-
 
 ## Where things stand
 
-Published (request 34): special moves (#5), bonus timer (#6) and the sweep's fixes are live at https://snakestyle.synapticnoise.com/ (checked on a phone: no errors, 20 sounds, Venom button in the row). Issues #5 and #6 closed. Art page updated with a Special moves section and the two sounds (42 pictures, 22 sounds, none broken); plan files refreshed (gallery 9f58319). Spent $5.14 of $30. No open issues.
+Requests 35–36 done, not yet published: venom redrawn as liquid (mist cone, goo jets, round droplets, splats, "SLOWED ×N", round drips and bubbles); time bonus counts up as the bar drains; heal shows "+N HEALTH", sparkles, a glowing bar and "+N" by the bar. Checked: tick-by-tick canvas frames, desktop and phone screenshots, check-special passes, wave-1 bot, no console errors. Spent $5.14 of $30.

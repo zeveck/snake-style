@@ -180,6 +180,7 @@ h1, h2, h3, p, button { text-wrap: balance; }
 .hud-info {
     flex: 1;
     min-width: 0;
+    position: relative;
 }
 
 .player-name {
@@ -1887,3 +1888,15 @@ body:not(.touch-mode) .health-bar { width: 170px; box-sizing: border-box; }
     #instructions .instructions-content > .tips p { line-height: 1.2; margin: 2px 0; }
     #instructions .instructions-content > p:first-child { margin: 2px 0; }
 }
+
+/* Healing: the bar glows and fills slowly; "+N" floats up beside it */
+.health-fill.healing { transition: width 0.8s ease-out; animation: heal-pulse 0.4s ease-in-out 2; }
+@keyframes heal-pulse { 50% { filter: brightness(1.5); } }
+.heal-float {
+    position: absolute; left: calc(100% - 4px); top: 4px; z-index: 5;
+    font: bold 1.05rem 'Courier New', monospace; color: #a6ff7a; white-space: nowrap;
+    text-shadow: -2px 0 #1d3a1f, 2px 0 #1d3a1f, 0 -2px #1d3a1f, 0 2px #1d3a1f;
+    pointer-events: none; animation: heal-float 1.3s ease-out forwards;
+}
+@keyframes heal-float { 0% { transform: translate(-100%, 6px) scale(0.6); opacity: 0; } 15% { transform: translate(-100%, 0) scale(1.15); opacity: 1; } 100% { transform: translate(-100%, -22px) scale(1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .heal-float { animation-duration: 1.6s; } .health-fill.healing { animation: none; } }

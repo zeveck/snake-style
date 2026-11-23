@@ -86,8 +86,10 @@ const CONFIG = {
         VENOM_JUMP_MULT: 0.5,           // envenomed hop, jump power
         VENOM_BITE_TIMER_MULT: 0.5,     // envenomed bite timer counts at half speed
         VENOM_POSE_TICKS: 20,       // Jade shows her whip pose (mouth open)
-        VENOM_FAN_TICKS: 18,        // the droplet fan's flight
-        VENOM_FAN_DROPS: 30,
+        VENOM_FAN_TICKS: 26,        // the whole spit effect (stream, droplets, mist)
+        VENOM_STREAM_TICKS: 9,      // the stream's head reaches full range in this many ticks
+        VENOM_GLOBS: 16,            // round droplets the stream breaks into
+        VENOM_MIST_ALPHA: 0.32,     // the cone mist that shows the area
         VENOM_PULSE_TICKS: 30,      // tinted / normal swap: about twice a second
         DRIP_EVERY_TICKS: 20,       // at most one new drip per envenomed frog this often
         DRIP_MAX: 120,              // drips on screen
@@ -110,6 +112,7 @@ const CONFIG = {
         FROM_WAVE: 3,
         BASE_SECONDS: 20,
         PER_SQRT: 10,
+        TALLY_TICKS: 48,            // the timer bar drains into the TIME BONUS count over 0.8 s
         BONUS_PER_SECOND: 10000,    // median wave 3-5 score in 6 seeded bot runs: 525,565; 11.5 s left = 115,000 (22%)
         AMBER_BELOW: 0.5,           // bar turns amber under 50% left
         RED_BELOW: 0.2,             // and red under 20%
