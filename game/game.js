@@ -2303,8 +2303,9 @@ function drawVenomSpit(ctx) {
     const t = sp.t, k = t / T, f = sp.f, R = S.VENOM_RANGE;
     const fade = k < 0.6 ? 1 : Math.max(0, 1 - (k - 0.6) / 0.4);
     ctx.save();
-    // Mist: the cone itself, so the reach is clear
+    // Mist over the cone: off by default (VENOM_MIST_ALPHA 0)
     const grow = Math.min(1, t / ST);
+    if (S.VENOM_MIST_ALPHA > 0) {
     const g = ctx.createRadialGradient(sp.x, sp.y, 4, sp.x, sp.y, R * grow + 1);
     g.addColorStop(0, `rgba(140, 224, 74, ${S.VENOM_MIST_ALPHA * fade})`);
     g.addColorStop(0.7, `rgba(176, 98, 232, ${S.VENOM_MIST_ALPHA * 0.8 * fade})`);
@@ -2315,6 +2316,7 @@ function drawVenomSpit(ctx) {
     const a0 = f > 0 ? -sp.maxA : Math.PI - sp.maxA, a1 = f > 0 ? sp.maxA : Math.PI + sp.maxA;
     ctx.arc(sp.x, sp.y, R * grow, a0, a1);
     ctx.closePath(); ctx.fill();
+    }
     drawVenomPuff(ctx, sp);
     // Streams: a wobbly jet led by a fat glossy blob, sagging under gravity;
     // the tail leaves the mouth a little after the head lands.

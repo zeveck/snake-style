@@ -47,6 +47,7 @@
 37. `/gamegen --publish`
 38. "The new venom is better but not great, but it still happens too fast to really see/appreciate. Let's try again and run the server locally so I can iterate it some."
 39. "Let's try more smaller bubbles and get get rid of the squiggly bits."
+40. "I don't think we need the glowing cone."
 
 ## Settings
 
