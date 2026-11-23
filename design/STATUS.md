@@ -108,4 +108,4 @@ https://claude.ai/artifact/6WvSHWnyusdMWQWUR3sM6J (slug 2cab3196-5508-4464-998e-
 
 ## Where things stand
 
-Requests 38–46 done and being published: venom spray, rattle (4 s flee, faster, "!" and tremble, sound waves), Blaze's poses made consistent. Spent $5.14 of $30.
+Published (requests 38–46): venom spray, rattle (4 s flee, faster, "!" and tremble, sound waves) and Blaze's consistent poses are live at https://snakestyle.synapticnoise.com/ (checked: new art served, a game as Blaze starts and the rattle fires, no errors). Plan files refreshed (gallery d887af6); the art page shows the live pictures, so it updated with the publish. Local server still running at http://localhost:8000 for iterating. Spent $5.14 of $30.
