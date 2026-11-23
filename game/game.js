@@ -2086,13 +2086,12 @@ function venomSpit(p) {
     // frog as the venom reaches it. Drawing only: the hits happened above.
     const R = rawRandom;
     const mouthX = cx + f * 22, mouthY = cy - 4;
-    const jets = [{ a: (R() - 0.5) * 0.08, len: 1, w: 9, ph: R() * 6 },
-        { a: -0.55 * maxA, len: 0.6, w: 5, ph: R() * 6 }, { a: 0.5 * maxA, len: 0.55, w: 5, ph: R() * 6 }];
+    const jets = [];   // (no streams: the spray is all droplets)
     const globs = [];
     for (let i = 0; i < S.VENOM_GLOBS; i++) {
         const a = (R() * 2 - 1) * maxA * 0.95;
         const reach = S.VENOM_RANGE * (0.35 + R() * 0.65);
-        globs.push({ a, reach, born: Math.floor(R() * (S.VENOM_STREAM_TICKS - 2)) + 2, r: 3.5 + R() * 4, purple: i % 4 === 0 });
+        globs.push({ a, reach, born: Math.floor(R() * S.VENOM_STREAM_TICKS * 0.8), r: 1.6 + R() * 2.2, purple: i % 4 === 0 });
     }
     const speed = S.VENOM_RANGE / S.VENOM_STREAM_TICKS;
     const hits = [];
@@ -2245,7 +2244,7 @@ function globPos(sp, d, t) {
     if (age < 0) return null;
     const ST = CONFIG.SPECIAL.VENOM_STREAM_TICKS;
     const p = Math.min(1, age / (ST * 1.2));
-    const dist = d.reach * (0.25 + 0.75 * p);
+    const dist = d.reach * (0.04 + 0.96 * p);
     return { x: sp.x + Math.cos(d.a) * dist * sp.f, y: sp.y + Math.sin(d.a) * dist + age * age * 0.035 };
 }
 

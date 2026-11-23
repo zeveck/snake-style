@@ -90,7 +90,7 @@ const CONFIG = {
         VENOM_STREAM_TICKS: 20,     // the stream's head reaches full range in this many ticks (1/3 s)
         VENOM_SLICK_TICKS: 90,      // venom slicks on the water fade over 1.5 s
         VENOM_PUFF_TICKS: 14,       // the puff at Jade's mouth
-        VENOM_GLOBS: 16,            // round droplets the stream breaks into
+        VENOM_GLOBS: 70,            // small round droplets in the spray
         VENOM_MIST_ALPHA: 0.32,     // the cone mist that shows the area
         VENOM_PULSE_TICKS: 30,      // tinted / normal swap: about twice a second
         DRIP_EVERY_TICKS: 20,       // at most one new drip per envenomed frog this often

@@ -46,6 +46,7 @@
 36. "There should be some kind of indication of the health refill and the round bonus happening."
 37. `/gamegen --publish`
 38. "The new venom is better but not great, but it still happens too fast to really see/appreciate. Let's try again and run the server locally so I can iterate it some."
+39. "Let's try more smaller bubbles and get get rid of the squiggly bits."
 
 ## Settings
 
