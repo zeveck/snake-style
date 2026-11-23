@@ -2101,7 +2101,8 @@ function venomSpit(p) {
         e.venomShowAt = game.tick + at;   // the tint and drips start as the venom reaches it
         if (hits.length < 40) hits.push({ frog: e, at, done: false });
     }
-    game.spit = { x: mouthX, y: mouthY, f, t: 0, maxA, jets, globs, hits };
+    // origins[t]: where her mouth is at spit tick t, so the spray follows her as she moves
+    game.spit = { x: mouthX, y: mouthY, f, t: 0, maxA, jets, globs, hits, origins: [{ x: mouthX, y: mouthY }] };
     if (caught.length) {
         addKeptPopup({ x: cx + f * 110, y: cy - 70, life: 70, text: `SLOWED ×${caught.length}`, color: '#c9ff8a', stroke: '#6a2f8f' });
     }
@@ -2160,6 +2161,11 @@ function updateSpecialFx() {
     const sp = game.spit;
     if (sp) {
         sp.t++;
+        const p = game.player;
+        if (sp.t <= CONFIG.SPECIAL.VENOM_STREAM_TICKS) {
+            const prev = sp.origins[sp.origins.length - 1];
+            sp.origins.push(p && !p.dead ? { x: p.x + p.width / 2 + sp.f * 22, y: p.y + p.height / 2 - 4 } : prev);
+        }
         for (const h of sp.hits) {
             if (!h.done && sp.t >= h.at) { h.done = true; const e = h.frog; addVenomSplat(e.x + e.width / 2, e.y + e.height / 2); }
         }
@@ -2245,7 +2251,8 @@ function globPos(sp, d, t) {
     const ST = CONFIG.SPECIAL.VENOM_STREAM_TICKS;
     const p = Math.min(1, age / (ST * 1.2));
     const dist = d.reach * (0.04 + 0.96 * p);
-    return { x: sp.x + Math.cos(d.a) * dist * sp.f, y: sp.y + Math.sin(d.a) * dist + age * age * 0.035 };
+    const o = sp.origins ? sp.origins[Math.min(d.born, sp.origins.length - 1)] : sp;
+    return { x: o.x + Math.cos(d.a) * dist * sp.f, y: o.y + Math.sin(d.a) * dist + age * age * 0.035 };
 }
 
 function addVenomSlick(x) {
@@ -2282,12 +2289,13 @@ function drawVenomPuff(ctx, sp) {
     const P = CONFIG.SPECIAL.VENOM_PUFF_TICKS;
     if (sp.t > P) return;
     const k = sp.t / P;
+    const o = sp.origins ? sp.origins[Math.min(sp.t, sp.origins.length - 1)] : sp;
     ctx.save();
     ctx.globalAlpha = 0.85 * (1 - k);
     for (let i = 0; i < 4; i++) {
         const a = (i - 1.5) * 0.45;
         const d = 6 + k * 18;
-        const x = sp.x + Math.cos(a) * d * sp.f, y = sp.y + Math.sin(a) * d - k * 6;
+        const x = o.x + Math.cos(a) * d * sp.f, y = o.y + Math.sin(a) * d - k * 6;
         ctx.beginPath(); ctx.arc(x, y, 4 + k * 6, 0, Math.PI * 2);
         ctx.fillStyle = i % 2 ? '#b7e88a' : '#c9a3e8'; ctx.fill();
     }
