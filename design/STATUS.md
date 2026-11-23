@@ -55,6 +55,7 @@
 45. "Better, but maybe they should hop away at higher speed or something. How long is the window they retreat for now?"
 46. "Okay. This is good. Blaze's graphics/size don't feel as consistent as Jade's -- in particular, the whip feels like the size/color goes off. We like our graphics, but need to adjust so it feels better. Let's fix that and publish."
     - (publish, as asked in request 46)
+47. "A kinda fiffly complain that may be easy to fix. The new Blaze art is more consistent, but the whip image doesn't have the same outlining the others do. They seem more like black lines while the Blaze whip image the outlines are maybe orangey? Do you see what I'm saying?"
 
 ## Settings
 
@@ -108,4 +109,4 @@ https://claude.ai/artifact/6WvSHWnyusdMWQWUR3sM6J (slug 2cab3196-5508-4464-998e-
 
 ## Where things stand
 
-Published (requests 38–46): venom spray, rattle (4 s flee, faster, "!" and tremble, sound waves) and Blaze's consistent poses are live at https://snakestyle.synapticnoise.com/ (checked: new art served, a game as Blaze starts and the rattle fires, no errors). Plan files refreshed (gallery d887af6); the art page shows the live pictures, so it updated with the publish. Local server still running at http://localhost:8000 for iterating. Spent $5.14 of $30.
+Request 47 done, not yet published: Blaze's whip and swim poses re-inked with a near-black outline like his other poses; Whip button icon rebuilt. Checked in play, no errors. Local server at http://localhost:8000. Spent $5.14 of $30.
