@@ -154,18 +154,13 @@ One small fairness fix that keeps the balance: today every frog of a wave spawns
 
 The 2-second breather between waves becomes 120 ticks counted in the update (today it's a `setTimeout` that keeps running while paused).
 
-**Healing between waves (issue #2).** When a wave is cleared and the snake is alive, it heals half of the health it lost during that wave, rounded up: `half = ceil(waveDamage × HEAL_FRACTION)` with `HEAL_FRACTION = 0.5`, where `waveDamage` is the damage actually taken during the wave (so hearts picked up mid-wave don't change it; issue #3). If `health + half` is `HEAL_TOPUP_AT` (90) or more, it tops up to 100 instead ("near full" rounds up to full). Both numbers live in `config.js` to tune after play.
-- Examples: 100 → 79 heals to 100 (+21); 100 → 78 heals to 89 (+11); 60 → 40 heals to 50 (+10); no damage, no heal (no pop-up, no chime).
-- `game.waveStartHealth = player.health` is set at the top of `spawnWave()` and `spawnMultiWave()` only (`startGame()` goes through `spawnWave()`, so Play Again and `?wave=N` reset it). A `?multiwave` batch heals half of what the whole batch cost.
-- The heal is decided in the "Check wave completion" block, only if `!player.dead && health > 0` (dying on the last frog never heals). It lands 12 ticks after the last frog falls (inside the 120-tick breather), so it isn't lost under the last croak: health set, the bar's existing 0.3 s slide plus a ~20-tick green glow, a bright green #a6ff7a "+N" (outlined dark) above the snake where **N is what the bar actually gains**, living ~75 ticks and never pushed out by the 3-pop-up cap, and `sfx_heal` (fixed pitch).
-- Target: an average run now ends around wave 5–6 instead of wave 4 (each wave costs about half its damage). Wave counts and damage are unchanged.
-- Test hooks: `state()` adds `waveStartHealth` and `lastHeal`; under `?test`, `__game.setHealth(n)` and `__game.clearWave()` (kills every frog through the normal path).
+**Healing between waves: removed (request 48).** Issue #2 added a heal at each wave clear (half of what the wave cost, topped up to full at 90+), later shown with a "+N HEALTH" pop-up, sparkles and a "+N" by the health bar. Once hearts, power-ups, the special moves and the time bonus were in, the designers decided it wasn't needed, and it was taken out completely: its settings, state, code, pop-ups, `sfx_heal` and the How to Play tip. Health now only comes back from hearts. `game.waveDamage` stays, for the balance logs, and `__game.setHealth(n)` / `__game.clearWave()` stay as test hooks.
 
 ## Drops and power-ups (issue #3)
 
 The designers' pick ("package 2"): hearts for steady killing, and one gold frog a wave whose drop gives a short power-up. All numbers live in `config.js` (`DROPS`), to tune after play. (Revised after review round 5.)
 
-**Hearts.** Every 40th frog defeated in a run (a run-wide counter, not per wave) drops a heart where it fell. It falls like a frog and rests on a lily pad or the water surface, bobbing, for 6 s (blinking in the last 2 s), then fades. The snake picks it up by touching it: +10 health (never above 100), a bright green "+10" (the heal pop-up style), `sfx_heart`. At most 3 hearts on screen; a 4th replaces the oldest. A roll through 40 frogs still drops only one heart per 40 kills, so a swarm never becomes a heart shower. Late waves are huge (2000 frogs would be 50 hearts), so at most `HEARTS_PER_WAVE_MAX` = 6 hearts drop per wave (the kill counter keeps counting; it just skips drops past the cap). The run-wide kill count is `game.defeatedFrogs.length`. A heart is always worth +10: the between-wave heal is computed from damage actually taken during the wave (`game.waveDamage`, added in `Snake.takeDamage` and reset in `spawnWave`/`spawnMultiWave`), not from health at wave start, so a heart picked up mid-wave never shrinks it. Every issue #2 example is unchanged.
+**Hearts.** Every 40th frog defeated in a run (a run-wide counter, not per wave) drops a heart where it fell. It falls like a frog and rests on a lily pad or the water surface, bobbing, for 6 s (blinking in the last 2 s), then fades. The snake picks it up by touching it: +10 health (never above 100), a bright green "+10", a short green glow on the health bar, `sfx_heart`. At most 3 hearts on screen; a 4th replaces the oldest. A roll through 40 frogs still drops only one heart per 40 kills, so a swarm never becomes a heart shower. Late waves are huge (2000 frogs would be 50 hearts), so at most `HEARTS_PER_WAVE_MAX` = 6 hearts drop per wave (the kill counter keeps counting; it just skips drops past the cap). The run-wide kill count is `game.defeatedFrogs.length`. A heart is always worth +10. Hearts are the only way to get health back.
 
 **The gold frog.** From wave 2, one frog of each wave is gold (in a `?multiwave` batch, one per wave in the batch). It's a normal frog of whatever type the wave rolls, with double health. Gold wins over poison: a gold poison frog uses the gold bake, and poison hues within ±30° of gold are re-rolled so no ordinary frog looks gold. The gold tint is baked at load in `bakeHues()` for the 4 types × 2 poses (own cache key, `gold|<sprite>`). It is drawn after every other frog, with a code-drawn pixel 4-point twinkle (white and #f2d33a with a dark outline, like the player chevron; not from the particle pool) cycling at it. While it's alive, a small gold frog mark shows beside the wave counter in the HUD. It counts as a kill and scores as usual. When it's defeated it drops a power-up orb: a gold-ringed badge with the power-up's icon, which bobs for 8 s (blinking in the last 2 s). Which one is weighted: Long roll 30, Shell 30, Mega whip 30, Double jump 10.
 
@@ -187,7 +182,7 @@ The designers' pick ("package 2"): hearts for steady killing, and one gold frog 
 
 **Test hooks.** `state()` adds `kills`, `power: {id, ticksLeft}`, `shellHits`, `pickups: [{kind, x, y, ticksLeft}]`, `gold: [{x, y, type, health}]`, `waveDamage`, `heartsThisWave`, and `player.rollTicks` / `player.invulnerable`. Under `?test`: `__game.givePower(id)`, `__game.dropPickup(kind, x, y)` (`heart` or a power-up id), `__game.killGold()` (through the normal path), `__game.rollDrops(n)` (returns counts, to check the 30/30/30/10 weights).
 
-**Proof (definition of done for #3).** Long roll: holding Roll for 5 s among frogs still loses health; one Long roll travels ~150 px on a pad. Shell: 3 frogs touching at once take one pip, not three. A heart picked up mid-wave leaves the end-of-wave heal unchanged. One tap of ↑ from a pad under Double jump is one jump; a second tap in the air is the double jump; holding ↑ bunny-hops. Pickups and the gold frog are visible in a wave-5 screenshot. Play Again starts with no power, no pickups. Wave-1 bot replay and a whole run to game over still pass; ticks 60/s; perf at wave 10 no worse than before.
+**Proof (definition of done for #3).** Long roll: holding Roll for 5 s among frogs still loses health; one Long roll travels ~150 px on a pad. Shell: 3 frogs touching at once take one pip, not three. One tap of ↑ from a pad under Double jump is one jump; a second tap in the air is the double jump; holding ↑ bunny-hops. Pickups and the gold frog are visible in a wave-5 screenshot. Play Again starts with no power, no pickups. Wave-1 bot replay and a whole run to game over still pass; ticks 60/s; perf at wave 10 no worse than before.
 
 ## Special moves (issue #5)
 
@@ -237,7 +232,7 @@ From **wave 3** on (not waves 1–2), each wave gets a bonus timer. Running out 
 
 ## Win, lose and progress
 
-- Health: 100 at the start of a run; between waves you get back half of what that wave cost you (see "Healing between waves").
+- Health: 100 at the start of a run; only hearts give it back.
 - Lose: health 0, then the game-over screen with the parade (unchanged). The 1 s delay before it (today a `setTimeout` in `gameOver()`) becomes 60 ticks, cancelled by `startGame()`; Enter is ignored while the screen is still `game`.
 - No win: it's a score chase.
 - Saved (localStorage, key `snakeStyle`, versioned JSON): best score, best waves, the last snake picked, mute and volumes (the existing `snakeStyleAudioMuted` / `snakeStyleVolumes` keys are read once and moved in), and the portrait "play anyway" choice. Reads are wrapped so a bad value never breaks the game.
@@ -296,7 +291,6 @@ Swarm rules (one attack can hit dozens of frogs; feedback is per attack, not per
 | Wave start | swampy horn / bullfrog swell | the next wave starts (after the breather; no banner) |
 | Combo milestone | rising sparkle chime | combo reaches 5, 10, 20, then every +10 |
 | Game over | cheeky "wah-wah ba-dum-tss" | game-over screen opens |
-| Heal | soft rising "ting-ting" chime | the snake heals between waves (issue #2) |
 | New best | short cheerful fanfare | "New best!" flash |
 | UI tap | soft click | Start, Play Again, Return to Title, Share, Resume, How to play, parade replay/speed, snake select |
 

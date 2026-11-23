@@ -180,7 +180,6 @@ h1, h2, h3, p, button { text-wrap: balance; }
 .hud-info {
     flex: 1;
     min-width: 0;
-    position: relative;
 }
 
 .player-name {
@@ -1666,13 +1665,11 @@ body.touch-mode.portrait[data-screen="game"] .wave-info { top: 54px; }
 body.ready[data-screen="title"] .corner-link { display: block; }
 @media (max-height: 420px), (max-width: 520px) { .corner-link { font-size: 0.7rem; } }
 
-/* Healing between waves: a short green glow on the health bar */
+/* A heart: a short green glow on the health bar */
 .health-fill.healing {
     background: linear-gradient(90deg, #7fe05a 0%, #6abf4b 100%);
     box-shadow: 0 0 10px #7fe05a, inset 0 0 6px rgba(255, 255, 255, 0.6);
 }
-
-.tip-heal { display: inline-block; width: 1.2em; text-align: center; color: #a6ff7a; font-weight: bold; font-size: 1.2em; text-shadow: 0 0 2px #1d3a1f; }
 
 /* How to Play: controls in the game's yellow, clearly apart from their action */
 .ctl-k { color: var(--yellow); }
@@ -1889,14 +1886,7 @@ body:not(.touch-mode) .health-bar { width: 170px; box-sizing: border-box; }
     #instructions .instructions-content > p:first-child { margin: 2px 0; }
 }
 
-/* Healing: the bar glows and fills slowly; "+N" floats up beside it */
+/* A heart: the bar pulses and slides up */
 .health-fill.healing { transition: width 0.8s ease-out; animation: heal-pulse 0.4s ease-in-out 2; }
 @keyframes heal-pulse { 50% { filter: brightness(1.5); } }
-.heal-float {
-    position: absolute; left: calc(100% - 4px); top: 4px; z-index: 5;
-    font: bold 1.05rem 'Courier New', monospace; color: #a6ff7a; white-space: nowrap;
-    text-shadow: -2px 0 #1d3a1f, 2px 0 #1d3a1f, 0 -2px #1d3a1f, 0 2px #1d3a1f;
-    pointer-events: none; animation: heal-float 1.3s ease-out forwards;
-}
-@keyframes heal-float { 0% { transform: translate(-100%, 6px) scale(0.6); opacity: 0; } 15% { transform: translate(-100%, 0) scale(1.15); opacity: 1; } 100% { transform: translate(-100%, -22px) scale(1); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .heal-float { animation-duration: 1.6s; } .health-fill.healing { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .health-fill.healing { animation: none; } }

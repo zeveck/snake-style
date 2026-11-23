@@ -416,11 +416,7 @@ const game = {
     waveTransitioning: false,  // Prevents multiple wave increments during delay
     waveTimer: 0,              // ticks left in the breather between waves
     pendingSpawn: null,        // what to spawn when the breather ends
-    waveStartHealth: 100,      // health when the current wave landed (healing, issue #2)
-    pendingHeal: 0,            // health to give back when healTimer runs out
-    healTimer: 0,
-    healGlow: 0,
-    lastHeal: 0,
+    healGlow: 0,               // ticks the health bar glows after a heart
     startingWave: 1,           // For ?wave=NUM param
     multiwaveTarget: null,     // For ?multiwave=NUM param
     multiwaveTriggered: false, // Has multiwave been spawned this game?
@@ -435,7 +431,7 @@ const game = {
     attack: null,              // the attack in progress (roll or whip) for merged feedback
     newBest: false,
     // Drops and power-ups (issue #3)
-    waveDamage: 0,             // damage actually taken this wave (the between-wave heal uses it)
+    waveDamage: 0,             // damage actually taken this wave (balance runs)
     heartsThisWave: 0,
     pickups: [],               // hearts and power-up orbs: { kind, x, y, ... }
     power: null,               // { id, ticks } while a power-up is on
@@ -451,7 +447,6 @@ const game = {
     drips: [],                 // venom drips and bubbles on envenomed frogs
     splats: [],                // venom splats where the spit hits frogs
     slicks: [],                // venom slicks on the water where droplets land
-    healSparks: [],            // green plus-sparkles when the snake heals
     bonusTally: null,          // the time bonus counting up as the timer bar drains
     totalDamage: 0,            // damage taken this run (balance runs)
     waveSpecials: 0,           // specials used this wave
@@ -1800,7 +1795,7 @@ const POWER_NAMES = { longroll: 'Long roll', shell: 'Shell', megawhip: 'Mega whi
 
 function hasPower(id) { return !!game.power && game.power.id === id; }
 
-// A pop-up that the 3-pop-up cap never pushes out (heal, heart, power-up name).
+// A pop-up that the 3-pop-up cap never pushes out (heart, power-up name, time bonus).
 function addKeptPopup(pu) {
     if (game.popups.length >= 3) {
         const i = game.popups.findIndex(q => !q.keep);
@@ -2183,8 +2178,6 @@ function updateSpecialFx() {
     for (let i = sl.length - 1; i >= 0; i--) if (++sl[i].t > 18) sl.splice(i, 1);
     const vs = game.slicks;
     for (let i = vs.length - 1; i >= 0; i--) if (++vs[i].t > CONFIG.SPECIAL.VENOM_SLICK_TICKS) vs.splice(i, 1);
-    const hs = game.healSparks;
-    for (let i = hs.length - 1; i >= 0; i--) { const q = hs[i]; q.y += q.vy; q.x += Math.sin(q.life * 0.3) * 0.3; if (--q.life <= 0) hs.splice(i, 1); }
     if (game.rattleRing > 0) game.rattleRing--;
     const d = game.drips;
     for (let i = d.length - 1; i >= 0; i--) {
@@ -2419,7 +2412,6 @@ function drawSpecialFx(ctx) {
     }
     drawVenomSlicks(ctx);
     drawVenomSpit(ctx);
-    drawHealSparks(ctx);
     // Splats where the venom hits a frog
     if (game.splats.length) {
         for (const s of game.splats) {
@@ -3160,10 +3152,7 @@ function startGame() {
     game.pauseReason = null;
     game.countdown = 0;
     game.dyingTicks = 0;
-    game.pendingHeal = 0;
-    game.healTimer = 0;
     game.healGlow = 0;
-    game.lastHeal = 0;
     game.hitPause = 0;
     game.shake = 0;
     game.waveTimer = 0;
@@ -3195,7 +3184,6 @@ function startGame() {
     game.drips = [];
     game.splats = [];
     game.slicks = [];
-    game.healSparks = [];
     game.bonusTally = null;
     game.totalDamage = 0;
     game.waveSpecials = 0;
@@ -3343,23 +3331,6 @@ function spawnX() {
     return x;
 }
 
-// Healing between waves (issue #2): half of what the wave cost, rounded up;
-// landing at HEAL_TOPUP_AT or more tops up to full. Decided when the wave is
-// cleared, applied HEAL_DELAY_TICKS later.
-function scheduleHeal() {
-    const p = game.player;
-    game.pendingHeal = 0;
-    if (!p || p.dead || p.health <= 0) return;
-    // Damage actually taken this wave, so a heart picked up mid-wave never shrinks it.
-    const lost = game.waveDamage;
-    if (lost <= 0) return;
-    let target = p.health + Math.ceil(lost * CONFIG.HEAL_FRACTION);
-    if (target >= CONFIG.HEAL_TOPUP_AT) target = p.maxHealth;
-    target = Math.min(p.maxHealth, target);
-    game.pendingHeal = target - p.health;
-    if (game.pendingHeal > 0) game.healTimer = CONFIG.HEAL_DELAY_TICKS + (game.bonusTally ? game.bonusTally.T + 6 : 0);
-}
-
 function tickBonusTally() {
     const tl = game.bonusTally;
     if (!tl) return;
@@ -3378,51 +3349,6 @@ function tickBonusTally() {
     }
 }
 
-// "+20" floating up beside the health bar itself (HTML, over the HUD).
-function showHealFloat(gain) {
-    const info = document.querySelector('#hud .hud-info');
-    if (!info) return;
-    const el = document.createElement('span');
-    el.className = 'heal-float';
-    el.textContent = `+${gain}`;
-    info.appendChild(el);
-    el.addEventListener('animationend', () => el.remove());
-    setTimeout(() => el.remove(), 2000);
-}
-
-function drawHealSparks(ctx) {
-    const hs = game.healSparks;
-    if (!hs.length) return;
-    const dark = new Path2D(), green = new Path2D();
-    for (const q of hs) {
-        const x = Math.round(q.x), y = Math.round(q.y), s = q.s;
-        dark.rect(x - s - 1, y - 2, 2 * s + 3, 5); dark.rect(x - 2, y - s - 1, 5, 2 * s + 3);
-        green.rect(x - s, y - 1, 2 * s + 1, 3); green.rect(x - 1, y - s, 3, 2 * s + 1);
-    }
-    ctx.save();
-    ctx.fillStyle = '#1d3a1f'; ctx.fill(dark);
-    ctx.fillStyle = '#a6ff7a'; ctx.fill(green);
-    ctx.restore();
-}
-
-function applyHeal() {
-    const p = game.player;
-    const gain = game.pendingHeal;
-    game.pendingHeal = 0;
-    if (!p || p.dead || gain <= 0) return;
-    p.health = Math.min(p.maxHealth, p.health + gain);
-    game.lastHeal = gain;
-    game.healGlow = 50;
-    addKeptPopup({ x: p.x + p.width / 2, y: p.y - 24, life: 80, text: `+${gain} HEALTH`, color: '#a6ff7a', stroke: '#2f7a2f', big: true });
-    // green plus-sparkles rising off the snake
-    for (let i = 0; i < 8; i++) {
-        game.healSparks.push({ x: p.x + p.width * (0.1 + 0.8 * rawRandom()), y: p.y + p.height * (0.2 + 0.6 * rawRandom()),
-            vy: -(0.8 + rawRandom() * 0.8), life: 40 + Math.floor(rawRandom() * 15), s: 3 + Math.floor(rawRandom() * 2) });
-    }
-    showHealFloat(gain);
-    AudioEngine.play('heal');
-}
-
 // From wave 2, one frog of each wave (each wave of a ?multiwave batch) is gold.
 function pickGold(wave, from) {
     if (wave < CONFIG.DROPS.GOLD_FROM_WAVE || from >= game.enemies.length) return;
@@ -3430,7 +3356,6 @@ function pickGold(wave, from) {
 }
 
 function startWaveCounters() {
-    if (game.player) game.waveStartHealth = game.player.health;
     game.waveDamage = 0;
     game.waveSpecials = 0;
     game.waveStartTick = game.playTicks || 0;   // play ticks only (pauses, countdown and hit pause excluded)
@@ -3741,7 +3666,6 @@ function update() {
         game.runLog.push({ wave: game.wave, frogs: game.waveFrogs, damage: game.waveDamage, specials: game.waveSpecials,
             score: waveScore, bonus: bonusPoints,
             clearSecs: +((game.playTicks - game.waveStartTick) / 60).toFixed(2) });
-        scheduleHeal();
 
         // Check if we should trigger multiwave
         const shouldTriggerMultiwave =
@@ -3769,9 +3693,7 @@ function update() {
         document.getElementById('stickHint').classList.remove('visible');
     }
 
-    // Healing lands a few ticks after the last frog falls.
     tickBonusTally();
-    if (game.healTimer > 0 && --game.healTimer === 0) applyHeal();
     if (game.healGlow > 0) game.healGlow--;
 
     // The breather between waves counts ticks (so pausing pauses it too).
@@ -4734,8 +4656,6 @@ window.__game = {
         score: game.score,
         best: Save.data.best.score,
         health: game.player ? game.player.health : null,
-        waveStartHealth: game.waveStartHealth,
-        lastHeal: game.lastHeal,
         snake: game.player ? game.player.variant.id : game.selectedSnakeId,
         player: game.player ? { x: Math.round(game.player.x), y: Math.round(game.player.y), state: game.player.state, onGround: game.player.onGround, inWater: game.player.inWater,
             rollTicks: game.player.rollTimer, invulnerable: game.player.invulnerable, facing: game.player.facing } : null,
@@ -4796,8 +4716,7 @@ window.__game = {
 };
 if (TEST_MODE) {
     window.__game.seekMusic = (t) => Music.seek(t);
-    // Set health without dying (healing tests).
-    // Lowering it counts as damage taken this wave (the heal uses waveDamage, issue #3).
+    // Set health without dying (heart tests). Lowering it counts as damage taken this wave.
     window.__game.setHealth = (n) => {
         const p = game.player;
         if (!p) return;

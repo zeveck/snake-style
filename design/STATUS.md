@@ -56,6 +56,7 @@
 46. "Okay. This is good. Blaze's graphics/size don't feel as consistent as Jade's -- in particular, the whip feels like the size/color goes off. We like our graphics, but need to adjust so it feels better. Let's fix that and publish."
     - (publish, as asked in request 46)
 47. "A kinda fiffly complain that may be easy to fix. The new Blaze art is more consistent, but the whip image doesn't have the same outlining the others do. They seem more like black lines while the Blaze whip image the outlines are maybe orangey? Do you see what I'm saying?"
+48. "We should also take out the between round auto-healing. I think it's not necessary now. Make sure to clean it up properly and not just comment it out."
 
 ## Settings
 
@@ -109,4 +110,4 @@ https://claude.ai/artifact/6WvSHWnyusdMWQWUR3sM6J (slug 2cab3196-5508-4464-998e-
 
 ## Where things stand
 
-Request 47 done, not yet published: Blaze's whip and swim poses re-inked with a near-black outline like his other poses; Whip button icon rebuilt. Checked in play, no errors. Local server at http://localhost:8000. Spent $5.14 of $30.
+Requests 47–48 done, not yet published: Blaze's whip and swim outlines re-inked; the between-wave heal removed completely (config, state, code, pop-ups, sparkles, "+N" float, sfx_heal, the How to Play tip, its CSS; README, design and art page updated; the art page's gallery copy is changed locally and goes up with the next publish). Checked: a wave clear keeps health, hearts still +10 with the glow, check-special passes, no errors. Local server at http://localhost:8000. Spent $5.14 of $30.
