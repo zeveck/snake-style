@@ -939,11 +939,11 @@ class Snake extends Entity {
                 targetSize = 75;
             } else if (rattling) {
                 targetSize = 55;
+            } else if (this.state === 'whipping') {
+                // Both whipping sprites are bigger (on a pad or in the water: same pose, same size)
+                targetSize = this.playerId === 2 ? 120 : 75;   // Blaze 120: his head and coil match his idle pose
             } else if (this.inWater) {
                 targetSize = 80; // Larger for swimming visibility
-            } else if (this.state === 'whipping') {
-                // Both whipping sprites are bigger
-                targetSize = this.playerId === 2 ? 120 : 75;   // Blaze 120: his head and coil match his idle pose
             } else if (!this.onGround) {
                 // Jade (P1) jumping sprite is bigger
                 targetSize = this.playerId === 1 ? 80 : 55;
