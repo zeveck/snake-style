@@ -7,3 +7,6 @@ assets/anim8gen/
 .playwright-mcp/*.png
 .*-history.jsonl
 node_modules/
+
+# Bug-check screenshots (large; kept locally)
+design/bugcheck/
