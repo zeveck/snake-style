@@ -3331,10 +3331,21 @@ function spawnX() {
     return x;
 }
 
+// Where TIME BONUS sits: just under the wave box. On a phone the canvas is
+// scaled down but the HTML box isn't, so measure the box (in canvas units).
+function bonusPopupY() {
+    const box = document.querySelector('.wave-info');
+    if (!box || !view.scale || !box.offsetParent) return 118;
+    const bottom = (box.getBoundingClientRect().bottom - game.canvas.getBoundingClientRect().top) / view.scale;
+    // Drawn on its baseline 10 above y, about 30 tall: keep its top 8 below the box.
+    return Math.max(118, Math.ceil(bottom + 48));
+}
+
 function tickBonusTally() {
     const tl = game.bonusTally;
     if (!tl) return;
     tl.t++;
+    tl.pu.y = bonusPopupY();
     const k = Math.min(1, tl.t / tl.T);
     const e = 1 - (1 - k) * (1 - k);
     game.bonus.ticks = Math.round(tl.fromTicks * (1 - e));
@@ -3404,7 +3415,7 @@ function awardBonus() {
     // under the wave box; the chime lands when it's done. (The score is
     // already added, so totals stay exact; this is the picture of it.)
     const T = CONFIG.BONUS.TALLY_TICKS;
-    const pu = { x: CONFIG.CANVAS_WIDTH / 2, y: 118, life: T + CONFIG.BONUS.POPUP_TICKS,
+    const pu = { x: CONFIG.CANVAS_WIDTH / 2, y: bonusPopupY(), life: T + CONFIG.BONUS.POPUP_TICKS,
         text: 'TIME BONUS +0', color: '#ffffff', stroke: '#f2d33a', big: true, fixed: true };
     addKeptPopup(pu);
     game.bonusTally = { t: 0, T, fromTicks: b.ticks, seconds, points, pu, wave: game.wave };
