@@ -60,6 +60,8 @@
 49. "The outline is better, but now it's really hard to tell there is a rattle on the end of Blaze's tail during a whip."
 50. "During the whip Blaze loses the segment lines on her yellow tummy section? She still feels like she's maybe slightly shrinking some relative to the rest pose?"
 51. `/gamegen --publish --no-confirm`
+52. `/gamegen --bugcheck`
+53. "If you find any bugs, do a /gamegen:gamegen --fix all --publish --no-confirm after."
 
 ## Settings
 
@@ -114,3 +116,16 @@ https://claude.ai/artifact/6WvSHWnyusdMWQWUR3sM6J (slug 2cab3196-5508-4464-998e-
 ## Where things stand
 
 Published (request 51): Blaze's whip and swim poses (outline, tan rattle, belly scale lines, whip drawn at 120) and the removal of the between-wave heal are live at https://snakestyle.synapticnoise.com/. The push's Pages run failed twice with GitHub's "artifact not found" hiccup; a fresh hand-started run deployed it. Checked live: new art served, sfx_heal gone (404), no heal tip, a game as Blaze starts and rattles, 19 sounds, no errors. Gallery 0c47fe0: art page without the heal sound, plan refreshed. Local server still at http://localhost:8000. Spent $5.14 of $30.
+
+## Bug check (2026-11-24)
+
+Three fresh reviewers (playtester, bug hunter, polish) at 1280x720, 800x600, iPhone 15 landscape 852x393 and portrait; keys, touch, fake PS/Xbox pad; waves 1–4 by play, to 10 by test hooks. No crashes, soft-locks, console errors, lost saves or offline problems. Screenshots in design/bugcheck/. Fixing all, then publishing (request 53). Proof: each fix seen at 852x393 (and the bonus at 1280x720 and 800x600), wave-1 key bot (seed 3, wave 2 in 6.7 s), check-special and check-pad pass, no console errors; shots in design/bugcheck/fixes/.
+
+1. Phones: the TIME BONUS tally is drawn under the wave box (canvas y 118 fixed). Small. — fixed (158f84e)
+2. Phones: an active power-up leaves an empty ~110 px band in the HUD panel (152 px chip with its name hidden). Small. — fixed (d12e4db)
+3. Phones: the stick hint ring stays all of wave 1, overlapping the real stick (and floating over the arena upright). Small. — fixed (cee7b4b)
+4. Blaze's whip in the water is drawn at 80 instead of 120, so he shrinks (inWater checked before whipping). Small. — fixed (bd741d6)
+5. Phones: "New best!" runs outside the Best box on game over. — not a bug: only during its 1.8 s pop-in animation (scale 1.3), then it sits inside the box (measured at 852x393 on two runs)
+6. After a roll the snake keeps a 40x40 hitbox until his next whip (roll end never restores 50x40). Small. — fixed (8d94734)
+
+Also noticed (below the bar): power-up icons show Jade for Blaze too; Enter on game over can press a mouse-focused button, or start a run with Settings open (few); Jade's venom slick covers her head when she spits while swimming; wave frogs spawn in one row (the original's "rain", kept on purpose); the turn-your-phone picture always shows Jade; title music restarts on unmute; the wave-3 time bonus (+240k for 24 s) is large next to the score.
