@@ -787,6 +787,8 @@ class Snake extends Entity {
     handleRollState() {
         if (this.rollTimer === 0) {
             this.state = 'idle';
+            this.width = 50;   // back to the normal hitbox (a whip's end does the same)
+            this.height = 40;
             return;
         }
 
