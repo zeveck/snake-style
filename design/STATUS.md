@@ -115,7 +115,7 @@ https://claude.ai/artifact/6WvSHWnyusdMWQWUR3sM6J (slug 2cab3196-5508-4464-998e-
 
 ## Where things stand
 
-Published (request 51): Blaze's whip and swim poses (outline, tan rattle, belly scale lines, whip drawn at 120) and the removal of the between-wave heal are live at https://snakestyle.synapticnoise.com/. The push's Pages run failed twice with GitHub's "artifact not found" hiccup; a fresh hand-started run deployed it. Checked live: new art served, sfx_heal gone (404), no heal tip, a game as Blaze starts and rattles, 19 sounds, no errors. Gallery 0c47fe0: art page without the heal sound, plan refreshed. Local server still at http://localhost:8000. Spent $5.14 of $30.
+Bug check (request 52) and fixes published (request 53): five fixes live at https://snakestyle.synapticnoise.com/ (commits 158f84e…cee7b4b; deploy run 45445961996, after the push's run hit GitHub's "artifact not found" hiccup again). Checked live at 1280x720 and iPhone 15 852x393: game starts, no console errors, new code served. Gallery and art page unchanged (no art, title or card changes). Spent $5.14 of $30 (the bug check cost nothing). design/bugcheck/ (205 MB of reviewer shots) is git-ignored, kept locally.
 
 ## Bug check (2026-11-24)
 
