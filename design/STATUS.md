@@ -59,6 +59,7 @@
 48. "We should also take out the between round auto-healing. I think it's not necessary now. Make sure to clean it up properly and not just comment it out."
 49. "The outline is better, but now it's really hard to tell there is a rattle on the end of Blaze's tail during a whip."
 50. "During the whip Blaze loses the segment lines on her yellow tummy section? She still feels like she's maybe slightly shrinking some relative to the rest pose?"
+51. `/gamegen --publish --no-confirm`
 
 ## Settings
 
