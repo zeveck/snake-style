@@ -1866,7 +1866,7 @@ body.touch-mode .bt-secs { font-size: 0.7rem; line-height: 1; }
 body:not(.touch-mode) .hud-top { width: 240px; }
 body:not(.touch-mode) .hud-info { flex: 0 0 170px; width: 170px; }
 body:not(.touch-mode) .health-bar { width: 170px; box-sizing: border-box; }
-.hud-chips .power-chip { width: 152px; flex: 0 0 152px; min-width: 0; }
+body:not(.touch-mode) .hud-chips .power-chip { width: 152px; flex: 0 0 152px; min-width: 0; }
 .hud-chips .pc-name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 /* The bonus-timer tip's stopwatch, drawn in code (same size as the other tip icons) */
 .tip-timer { width: 1.3em; height: 1.3em; vertical-align: middle; display: inline-block; filter: drop-shadow(0 0 1px #1d3a1f); }
