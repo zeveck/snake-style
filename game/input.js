@@ -122,6 +122,9 @@ const Touch = {
             const cx = Math.min(Math.max(e.clientX, m), W - m);
             const cy = Math.min(Math.max(e.clientY, m), H - m);
             this.stick = { id: e.pointerId, cx, cy, x: 0, y: 0 };
+            // The hint ring has done its job once the real stick is down
+            const hint = document.getElementById('stickHint');
+            if (hint) hint.classList.remove('visible');
             try { area.setPointerCapture(e.pointerId); } catch { }
             this.move(e.clientX, e.clientY);
             base.classList.add('visible');
