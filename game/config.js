@@ -61,9 +61,13 @@ const CONFIG = {
         GOLD_HUE: 50,               // hue of the gold tint; poison hues within GOLD_HUE_AVOID are rerolled
         GOLD_HUE_AVOID: 30,
         MEGA_WHIP_REACH: 200,
-        LONG_ROLL_VX: 22.5,
-        LONG_ROLL_TICKS: 45,
-        LONG_ROLL_COOLDOWN: 60,
+        // Long roll (issue #7): starts at 15 px/tick, eases to a steady 9 that friction never eats (~375 px)
+        LONG_ROLL_SPEED_START: 15,
+        LONG_ROLL_SPEED: 9,
+        LONG_ROLL_EASE: 0.88,
+        LONG_ROLL_TICKS: 40,        // invulnerable as long; cooldown is this + 15 (the vulnerable gap between held rolls)
+        LONG_ROLL_REACH_UP: 35,     // skimming the water, it also hits frogs on the pads above (pad tops at ~430)
+        LONG_ROLL_HINTS: 2,         // "JUMP TO HOP!" under the pickup's name, the first 2 pickups in a run
         SHELL_HITS: 3,
         SHELL_INVULNERABLE_TICKS: 60,
         DOUBLE_JUMP_REARM: 0.4,     // touch stick must come back below 40% of its radius

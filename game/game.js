@@ -436,6 +436,7 @@ const game = {
     pickups: [],               // hearts and power-up orbs: { kind, x, y, ... }
     power: null,               // { id, ticks } while a power-up is on
     shellHits: 0,
+    longRollHints: 0,          // "JUMP TO HOP!" shown this run (issue #7)
     goldAlive: 0,
     megaRing: 0,               // ticks left on the Mega whip ring
     airJumps: 0,               // double jumps used this run (test hook)
@@ -583,6 +584,35 @@ function drawSwimWiggle(ctx, sprite, x, y, w, h) {
     }
 }
 
+// Long roll ghosts: older positions fainter, each a faint copy of the spinning ball washed in gold.
+function drawRollGhosts(ctx, sprite, trail, w, h, facing) {
+    // Every 3rd tick back (the newest is the snake itself), so the ghosts spread out behind it
+    const n = trail.length - 1;
+    const base = ctx.globalAlpha;
+    for (let i = n - 3; i >= 0; i -= 3) {
+        const k = 1 - (n - i) / 13;      // newer is stronger
+        const g = trail[i];
+        ctx.save();
+        ctx.translate(g.x, g.y);
+        ctx.globalAlpha = base * 0.4 * k;
+        ctx.save();
+        ctx.scale(facing < 0 ? -1 : 1, 1);
+        ctx.rotate(((game.time - (n - i) * 17) / 50) % (Math.PI * 2));
+        ctx.drawImage(sprite, -w / 2, -h / 2, w, h);
+        ctx.restore();
+        ctx.globalAlpha = base * 0.5 * k;
+        ctx.fillStyle = '#f2d33a';
+        ctx.beginPath();
+        ctx.arc(0, 0, w * 0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = base * 0.7 * k;
+        ctx.strokeStyle = '#fff3a8';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+    }
+}
+
 // Blaze's rattle: the idle pose with the right end of the sprite (the raised
 // rattle tail, before any flip) shaking fast in thin vertical slices.
 function drawTailRattle(ctx, sprite, x, y, w, h, ticksLeft) {
@@ -629,6 +659,14 @@ class Snake extends Entity {
         this.airborneAtStart = false;
         this.spitTicks = 0;     // Jade's mouth-open pose after a spit
         this.rattleTicks = 0;   // Blaze's tail shake after a rattle
+        // Long roll (issue #7): decided once when the roll starts, so the power ending mid-roll changes nothing
+        this.longRoll = false;
+        this.rollFloat = false;   // holding its line: no gravity, no fall
+        this.hopUsed = false;
+        this.rollSpeed = 0;
+        this.rollBounced = false;
+        this.rollHit = new Set(); // frogs already hit this pass (cleared on a wall bounce)
+        this.rollTrail = [];      // last positions, one a tick, for the gold ghosts
     }
 
     update() {
@@ -644,7 +682,13 @@ class Snake extends Entity {
         this.airborneAtStart = !this.onGround && this.state === 'idle' &&
             (!this.inWater || (this.waterJump && this.y + this.height <= CONFIG.WATER_LEVEL + 50 - CONFIG.WATER_CLEAR));
 
+        // Long roll holding its line: no gravity this tick (Entity.update adds it only off the ground;
+        // it recomputes onGround from the pads and the water itself, so frogs are untouched).
+        const longRolling = this.state === 'rolling' && this.longRoll;
+        if (longRolling && this.rollFloat) { this.vy = 0; this.onGround = true; }
+
         super.update();
+        if (longRolling) this.afterLongRollMove();
         if (this.onGround) this.waterJump = false;
         if (this.onGround || (this.inWater && !this.waterJump)) this.airJumpUsed = false;
 
@@ -691,7 +735,7 @@ class Snake extends Entity {
 
         // Handle states
         if (this.state === 'rolling') {
-            this.handleRollState();
+            this.handleRollState(playerInput);
         } else if (this.state === 'whipping') {
             this.handleWhipState();
         } else {
@@ -775,20 +819,76 @@ class Snake extends Entity {
         this.state = 'rolling';
         const D = CONFIG.DROPS;
         const long = hasPower('longroll');
-        // Long roll: 50% further, with the same 15-tick vulnerable gap between held rolls.
-        this.rollTimer = long ? D.LONG_ROLL_TICKS : 30;
-        this.rollCooldown = long ? D.LONG_ROLL_COOLDOWN : 45;
-        this.vx = this.facing * (long ? D.LONG_ROLL_VX : 15);
-        this.invulnerable = long ? D.LONG_ROLL_TICKS : 30;
+        this.longRoll = long;
+        this.rollHit.clear();
+        this.rollTrail.length = 0;
+        if (long) {
+            // Long roll (issue #7): a steady cannonball; the same 15-tick vulnerable gap between held rolls.
+            this.rollTimer = D.LONG_ROLL_TICKS;
+            this.rollCooldown = D.LONG_ROLL_TICKS + 15;
+            this.invulnerable = D.LONG_ROLL_TICKS;
+            this.rollSpeed = D.LONG_ROLL_SPEED_START;
+            this.vx = this.facing * this.rollSpeed;
+            this.rollBounced = false;
+            if (this.vy < 0) {
+                // Rolling on the way up (a jump this tick or just before): that jump is the hop.
+                this.hopUsed = true;
+                this.rollFloat = false;
+            } else {
+                // Only a roll from a pad or the water gets a hop: one started in mid-air (say at the top
+                // of the last roll's hop) holds its line but can't hop, so held rolls can't stair-step upward.
+                this.hopUsed = !(this.onGround || this.onPad || this.onSwimLine());   // onGround flickers in the water
+                this.rollFloat = true;
+                this.vy = 0;
+            }
+        } else {
+            this.rollTimer = 30;
+            this.rollCooldown = 45;
+            this.vx = this.facing * 15;
+            this.invulnerable = 30;
+        }
         beginAttack('roll');
         AudioEngine.play('roll');
     }
 
-    handleRollState() {
+    // Right after the move, during a Long roll: wall bounces, landing a hop, the trail.
+    afterLongRollMove() {
+        const W = CONFIG.CANVAS_WIDTH;
+        if ((this.x <= 0 && this.facing < 0) || (this.x + this.width >= W && this.facing > 0)) {
+            this.facing = -this.facing;
+            this.rollHit.clear();   // the way back hits the frogs it just passed
+            AudioEngine.play('land');
+            if (!this.rollBounced) shakeScreen(2);
+            this.rollBounced = true;
+        }
+        // A hop holds its new line once it lands on a pad or the water
+        if (!this.rollFloat && this.vy === 0 && (this.onPad || this.onSwimLine())) this.rollFloat = true;
+        this.rollTrail.push({ x: this.x + this.width / 2, y: this.y + this.height / 2 });
+        if (this.rollTrail.length > 13) this.rollTrail.shift();
+    }
+
+    onSwimLine() {
+        return this.y + this.height >= CONFIG.WATER_LEVEL + 50 - 0.5;
+    }
+
+    endRoll() {
+        this.state = 'idle';
+        this.width = 50;   // back to the normal hitbox (a whip's end does the same)
+        this.height = 40;
+        if (this.x + this.width > CONFIG.CANVAS_WIDTH) this.x = CONFIG.CANVAS_WIDTH - this.width;
+        this.longRoll = false;
+        this.rollFloat = false;
+        this.rollTrail.length = 0;
+    }
+
+    handleRollState(playerInput) {
         if (this.rollTimer === 0) {
-            this.state = 'idle';
-            this.width = 50;   // back to the normal hitbox (a whip's end does the same)
-            this.height = 40;
+            this.endRoll();
+            return;
+        }
+
+        if (this.longRoll) {
+            this.handleLongRoll(playerInput);
             return;
         }
 
@@ -802,6 +902,44 @@ class Snake extends Entity {
         // Spin effect
         this.width = 40;
         this.height = 40;
+    }
+
+    handleLongRoll(playerInput) {
+        const D = CONFIG.DROPS;
+        // Hop: one fresh jump press per roll, from a pad, the water or mid-air; still rolling.
+        if (playerInput.jumpPressed && !this.hopUsed) {
+            this.hopUsed = true;
+            this.rollFloat = false;
+            this.vy = -CONFIG.PLAYER_JUMP;
+            this.onGround = false;
+            this.droppingThrough = false;
+            if (this.inWater) {
+                this.waterJump = true;
+                createSplash(this.x + this.width / 2, this.y + this.height);
+            } else {
+                createJumpPuff(this.x + this.width / 2, this.y + this.height);
+            }
+            AudioEngine.play('jump', { rate: 1.15 });
+        }
+
+        this.rollSpeed = Math.max(D.LONG_ROLL_SPEED, this.rollSpeed * D.LONG_ROLL_EASE);
+        this.vx = this.facing * this.rollSpeed;
+        this.width = 40;
+        this.height = 40;
+
+        // Skimming the water: a spray of drops behind, and reach up to the frogs on the pads
+        const skimming = this.rollFloat && this.onSwimLine();
+        if (skimming && game.tick % 3 === 0) createRollSpray(this.x + this.width / 2 - this.facing * 18, this.y + this.height, this.facing);
+        const up = skimming ? D.LONG_ROLL_REACH_UP : 0;
+        const top = this.y - up, bottom = this.y + this.height;
+        for (const enemy of game.enemies) {
+            if (!enemy.alive || this.rollHit.has(enemy)) continue;
+            if (this.x < enemy.x + enemy.width && this.x + this.width > enemy.x &&
+                top < enemy.y + enemy.height && bottom > enemy.y) {
+                this.rollHit.add(enemy);   // one hit a pass, so the steady roll doesn't bulldoze one frog
+                this.hitEnemy(enemy, 25, this.facing * 12, -8);
+            }
+        }
     }
 
     startWhip() {
@@ -959,6 +1097,11 @@ class Snake extends Entity {
             // Center the sprite on the entity position
             const drawX = this.x + this.width / 2 - spriteWidth / 2;
             const drawY = this.y + this.height / 2 - spriteHeight / 2;
+
+            // Long roll (issue #7): fading gold ghosts of the spinning ball over the last few ticks
+            if (this.state === 'rolling' && this.longRoll && !REDUCE_MOTION.matches) {
+                drawRollGhosts(ctx, sprite, this.rollTrail, spriteWidth, spriteHeight, this.facing);
+            }
 
             // Mega whip: the lash shows on the other side too.
             if (this.state === 'whipping' && game.megaRing > 0) {
@@ -1901,6 +2044,11 @@ function startPower(id) {
     game.power = { id, ticks: CONFIG.DROPS.POWER_TICKS };
     game.shellHits = id === 'shell' ? CONFIG.DROPS.SHELL_HITS : 0;
     if (p) addKeptPopup({ x: p.x + p.width / 2, y: p.y - 30, life: 90, text: POWER_NAMES[id].toUpperCase() + '!', color: '#ffffff', stroke: '#f2d33a', big: true });
+    // Long roll (issue #7): teach the hop the first few times in a run
+    if (p && id === 'longroll' && game.longRollHints < CONFIG.DROPS.LONG_ROLL_HINTS) {
+        game.longRollHints++;
+        addKeptPopup({ x: Math.max(130, Math.min(CONFIG.CANVAS_WIDTH - 130, p.x + p.width / 2)), y: p.y + 10, life: 110, text: 'JUMP TO HOP!', color: '#ffffff', stroke: '#f2d33a' });
+    }
     AudioEngine.play('powerup');
 }
 
@@ -1915,6 +2063,14 @@ function updatePower() {
     if (game.megaRing > 0) game.megaRing--;
     if (!game.power) return;
     if (--game.power.ticks <= 0) endPower();
+}
+
+// Long roll skimming the water: a few drops kicked up behind the ball.
+function createRollSpray(x, y, facing) {
+    const count = Math.min(3, particlePool.maxActiveParticles - game.particles.length);
+    for (let i = 0; i < count; i++) {
+        game.particles.push(particlePool.get(x, y - 2, -facing * (1 + Math.random() * 2.5), -(2 + Math.random() * 2.5), i % 2 ? '#ffffff' : '#4FC3F7', 22));
+    }
 }
 
 function createJumpPuff(x, y) {
@@ -3173,6 +3329,7 @@ function startGame() {
     game.pickups = [];
     game.power = null;
     game.shellHits = 0;
+    game.longRollHints = 0;
     game.waveDamage = 0;
     game.heartsThisWave = 0;
     game.goldAlive = 0;

@@ -62,6 +62,8 @@
 51. `/gamegen --publish --no-confirm`
 52. `/gamegen --bugcheck`
 53. "If you find any bugs, do a /gamegen:gamegen --fix all --publish --no-confirm after."
+54. `/gamegen --fix all --publish --no-confirm`
+    - #7: Long roll (https://github.com/zeveck/snake-style/issues/7)
 
 ## Settings
 
@@ -114,6 +116,9 @@ Plans page: yes. Card "Built" (was "Planned") on https://synapticnoise.com/plans
 https://claude.ai/artifact/6WvSHWnyusdMWQWUR3sM6J (slug 2cab3196-5508-4464-998e-e4c485137733, version 1795165170-d0fe), as a page. Published from a copy in the session scratchpad; `design/share/` holds the same page. Private to the person until they share it. Read its comments first on `--continue`.
 
 ## Where things stand
+
+Issue #7 (request 54): Long roll reworked: starts at 15 px/tick and eases to a steady 9 (~375 px, the same from a pad, the water or mid-air), holds its line over gaps and through pads, one hop on a fresh jump press (only from a pad or the water), bounces off walls, one hit per frog per pass, reaches frogs on pads while skimming, gold ghost trail and spray, "JUMP TO HOP!" on the first 2 pickups, a How-to-play tip. Design review (player + builder, 14 findings, all applied); a fresh code review found a stair-step climb off the top of the screen (fixed). Proof: tools/check-longroll.js (pad/water/air/hop/wall/power ends mid-roll/pad frogs/held hops can't climb/normal roll unchanged), controller hop as Blaze, holding Roll 5 s in a wave-3 crowd still loses health, wave-1 key bot (seed 3, wave 2 in 5.4 s), check-special and check-pad pass, no console errors; shots at 1280x720 and 852x393 in design/screenshots/issue7/. No art or sound spent ($0). Then publish (request 54).
+
 
 Bug check (request 52) and fixes published (request 53): five fixes live at https://snakestyle.synapticnoise.com/ (commits 158f84e…cee7b4b; deploy run 45445961996, after the push's run hit GitHub's "artifact not found" hiccup again). Checked live at 1280x720 and iPhone 15 852x393: game starts, no console errors, new code served. Gallery and art page unchanged (no art, title or card changes). Spent $5.14 of $30 (the bug check cost nothing). design/bugcheck/ (205 MB of reviewer shots) is git-ignored, kept locally.
 

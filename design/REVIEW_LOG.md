@@ -171,3 +171,8 @@ One combined Player + Builder review; all findings applied by the lead.
 | Cooldown dimming vs fade rule; hold behaviour; chip jumping; loudness tier | should-fix | Applied |
 | Balance proof too noisy; no direct proofs | should-fix | Applied: ?seed, 12 paired seeds, spawnFrog proofs |
 | Hint bar width at 800x600 | nice | Applied: measured check |
+
+## Issue #7 (Long roll rework): one round, player + builder
+
+Player (6): starts slower than a normal roll → start 15, ease to 9 (applied); jump-and-roll eats the hop → a rising start is the hop (applied); skimming passes under frogs on pads → reach 35 px up while skimming (applied); hop not taught → "JUMP TO HOP!" on the first 2 pickups + a tip (applied); shake on every bounce → first bounce only (applied); power level fine (noted).
+Builder (8): hold gravity in Snake, not Entity.update (applied); decide long roll once in startRoll (applied); explicit wall bounce + re-clamp x on width restore (applied); hits every tick at steady speed → one hit per frog per pass (applied); pad snaps step the line up, spray keyed on the swim line (accepted / applied); same-tick jump+roll and hop landing rules (applied); speed constant naming (applied: LONG_ROLL_SPEED*); resets and trail recorded per tick (applied; a new Snake each run starts clean).
