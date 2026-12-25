@@ -1536,7 +1536,7 @@ body[data-hints="touch"] .choose-hint .hint-touch { display: inline; }
 @media (max-height: 420px) {
     .volume-menu .dialog-header { grid-column: 1 / -1; margin-bottom: 2px; min-height: 40px; }
     .settings-actions { grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 14px; }
-    .settings-actions > * { flex: 0 1 calc((100% - 28px) / 3); }
+    .settings-actions > * { flex: 1 1 0; max-width: calc((100% - 28px) / 3); }
     .volume-menu .settings-actions .toggle-btn, .volume-menu .settings-actions .game-btn { margin: 4px 0; width: auto; }
 }
 

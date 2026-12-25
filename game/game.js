@@ -2674,6 +2674,9 @@ const Game = {
         else pauseGame('user');
     },
     toggleMute(source) { audioManager.toggle(source); },
+    relayout() { layoutSoon(); },
+    // Sound was left on: a controller press starts it, where the browser counts one as a key press.
+    padSound() { if (audioManager.wantsSound && AudioEngine.muted && navigator.userActivation?.hasBeenActive) audioManager.toggle('gesture'); },
     padAskedSound() { if (!audioManager.padAsked) { audioManager.padAsked = true; showSoundHint(); } },
     onPadDisconnected() {
         if (Input.last !== 'gamepad') return;
@@ -2712,9 +2715,11 @@ function initGame() {
     game.titleCtx = game.titleCanvas.getContext('2d');
     game.ctx = game.canvas.getContext('2d');
 
-    // Touch-first devices get touch controls, whatever their width.
+    // Touch-first devices get touch controls, whatever their width, until a key or a controller is used. A Windows
+    // computer starts without them, whatever its browser says about touch
+    // (an arcade page that opened the game says what it was picked with in the frame's name).
     const coarse = window.matchMedia('(pointer: coarse)');
-    Input.setTouchMode(coarse.matches);
+    Input.setTouchMode(coarse.matches && !/Windows NT/.test(navigator.userAgent) && !/^arcade:(gamepad|keyboard|mouse)$/.test(window.name));
     document.body.classList.add('input-keyboard');
     document.body.dataset.padfam = Pad.family;
 
@@ -4517,8 +4522,8 @@ const audioManager = {
     toggle(source) {
         const turningOn = AudioEngine.muted;
         if (turningOn && !AudioEngine.unlocked) {
-            // A controller press can't allow sound: ask for a key or click once.
-            if (source === 'pad') {
+            // Where a controller press can't allow sound, ask for a key or click once.
+            if (source === 'pad' && !navigator.userActivation?.hasBeenActive) {
                 this.wantsSound = true;
                 showSoundHint();
                 return;
@@ -4546,6 +4551,9 @@ const audioManager = {
     updateButtonState() {
         this.toggleButton.classList.toggle('unmuted', !AudioEngine.muted);
         this.toggleButton.setAttribute('aria-label', AudioEngine.muted ? 'Sound is off. Turn sound on' : 'Sound is on. Turn sound off');
+        const t = document.getElementById('soundToggle');
+        t.setAttribute('aria-checked', AudioEngine.muted ? 'false' : 'true');
+        t.querySelector('.toggle-state').textContent = AudioEngine.muted ? 'Off' : 'On';
     },
 };
 
@@ -4680,6 +4688,7 @@ function setupMenus() {
     if (!document.fullscreenEnabled) $('fullscreenBtn').remove();
 
     // Settings
+    $('soundToggle').addEventListener('click', () => audioManager.toggle(Input.last === 'gamepad' ? 'pad' : 'click'));
     $('vibrationToggle').addEventListener('click', () => {
         Save.update(d => { d.vibration = !d.vibration; });
         updateVibrationToggle();
@@ -4736,7 +4745,7 @@ function setupMenus() {
         back: () => { $('closeInstructions').click(); return true; },
     });
     Focus.register('settings', {
-        items: () => [[$('settingsCloseX')], [$('overallVolume')], [$('musicVolume')], [$('sfxVolume')], [$('vibrationToggle'), $('settingsReportBtn'), $('settingsCloseBtn')]],
+        items: () => [[$('settingsCloseX')], [$('overallVolume')], [$('musicVolume')], [$('sfxVolume')], [$('soundToggle'), $('vibrationToggle'), $('settingsReportBtn'), $('settingsCloseBtn')]],
         start: () => $('overallVolume'),
         onLeftRight: (dir, el) => {
             if (el && el.type === 'range') {

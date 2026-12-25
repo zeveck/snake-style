@@ -13,6 +13,8 @@ const Input = {
     listeners: new Set(),
 
     setLast(kind) {
+        // A key, the mouse or a controller puts the touch controls away; a touch brings them back.
+        if (kind !== 'touch' && this.touchMode) { this.setTouchMode(false); Game.relayout?.(); }
         if (this.last === kind) return;
         this.last = kind;
         document.body.classList.toggle('input-gamepad', kind === 'gamepad');
@@ -301,6 +303,7 @@ const Pad = {
             if (!this.seen) { this.seen = true; document.body.classList.add('pad-seen'); }
             Input.setLast('gamepad');
         }
+        if (any && !now[8]) Game.padSound?.();
         // Start or Create asks for sound (the line about a key or click shows only then).
         if (edges.includes(8) || edges.includes(9)) Game.padAskedSound?.();
         this.prev = now;
