@@ -234,6 +234,9 @@ const Pad = {
     gameEdges: { jump: false, roll: false, whip: false, down: false, special: false },
     menu: { up: 0, down: 0, left: 0, right: 0 },   // repeat timers (ms held)
     stickX: 0, stickY: 0,
+    index: null,            // which one is in use (active)
+    lastAxes: {},
+    createDown: false,
 
     init() {
         window.addEventListener('gamepadconnected', (e) => {
@@ -243,16 +246,22 @@ const Pad = {
         });
         window.addEventListener('gamepaddisconnected', () => {
             const was = this.connected;
-            this.connected = !!this.first();
+            this.connected = !!this.active();
             if (was && !this.connected) Game.onPadDisconnected?.();
         });
     },
 
-    first() {
+    // The controller in use: the last one with a button down or a stick moved, not the first
+    // listed. Some computers list one controller twice, and only one of the two ever changes.
+    active() {
         let pads = [];
-        try { pads = navigator.getGamepads ? navigator.getGamepads() : []; } catch { pads = []; }
-        for (const p of pads) if (p && p.connected) return p;
-        return null;
+        try { pads = [...(navigator.getGamepads?.() || [])].filter((p) => p?.connected); } catch { /* not allowed here */ }
+        // A stick counts when it moves, not where it rests (one can rest off-center).
+        const used = pads.find((p) => p.buttons.some((b) => b.pressed)
+            || p.axes.some((a, i) => Math.abs(a - (this.lastAxes[p.index]?.[i] ?? a)) > 0.5));
+        for (const p of pads) if (!this.lastAxes[p.index] || p === used) this.lastAxes[p.index] = [...p.axes];
+        if (used) this.index = used.index;
+        return pads.find((p) => p.index === this.index) || pads[0] || null;
     },
 
     setId(id) {
@@ -270,10 +279,11 @@ const Pad = {
 
     // Once per animation frame, on every screen and in every state.
     poll(dtMs) {
-        const p = this.first();
+        const p = this.active();
         if (!p) {
             this.held = [];
             this.prev = [];
+            this.createDown = false;
             this.stickX = this.stickY = 0;
             return;
         }
@@ -299,6 +309,10 @@ const Pad = {
         for (let i = 0; i < now.length; i++) {
             if (now[i] && !this.prev[i]) { any = true; if (!this.blocked.has(i)) edges.push(i); }
         }
+        // Create acts as it's let go: held for a second, it reports a bug instead (vendor/report.js).
+        if (edges.includes(8)) { edges.splice(edges.indexOf(8), 1); this.createDown = true; }
+        if (window.gameReport?.isOpen()) this.createDown = false;
+        if (this.createDown && !now[8]) { this.createDown = false; edges.push(8); }
         if (any || ax !== 0 || ay !== 0) {
             if (!this.seen) { this.seen = true; document.body.classList.add('pad-seen'); }
             Input.setLast('gamepad');
@@ -384,7 +398,7 @@ const Pad = {
     },
 
     rumble(strong = 0.6, weak = 0.3, ms = 120) {
-        const p = this.first();
+        const p = this.active();
         try { p?.vibrationActuator?.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak }); return !!p?.vibrationActuator; }
         catch { return false; }
     },

@@ -76,7 +76,7 @@
 - Scope: small (finishing an existing arena game; no new levels)
 - Budget: $30 (from request 17; was $20 for the plan); mock pictures were $5 of it ($0 spent)
 - Gamepad: yes (request 17)
-- Feedback: on (request 17). The repo is private, so the button and shortcut stay off until the game's repo is public (feedback.md); built in anyway.
+- Feedback: on (request 17). The repo is public, and the button and shortcut are on, since 2026-12-27.
 - Build machine (request 17): dev container, clone at /workspaces/gg-test4/snake-style; `.env` is in the parent folder /workspaces/gg-test4, so generators run from there. playwright-cli ok, Pillow ok. The plan-time `.gamegen/candidates/` didn't come with the clone; the icons are in `design/share/img/` (app icon only 256 px there: remake at 1024 in code).
 - Rounds: 2
 - From .env: publish domain synapticnoise.com, gallery zeveck/synapticnoise, making-of on, DNS godaddy; plans page synapticnoise.com/plans (set in snakez/.env; add GAMEGEN_PLANS to this folder's .env too)
@@ -134,3 +134,5 @@ Three fresh reviewers (playtester, bug hunter, polish) at 1280x720, 800x600, iPh
 6. After a roll the snake keeps a 40x40 hitbox until his next whip (roll end never restores 50x40). Small. — fixed (8d94734)
 
 Also noticed (below the bar): power-up icons show Jade for Blaze too; Enter on game over can press a mouse-focused button, or start a run with Settings open (few); Jade's venom slick covers her head when she spits while swimming; wave frogs spawn in one row (the original's "rain", kept on purpose); the turn-your-phone picture always shows Jade; title music restarts on unmute; the wave-3 time bonus (+240k for 24 s) is large next to the score.
+
+- Change (2026-12-27): "Report a bug" files reports itself through the shared report server, with the screenshot, Speak and the controller in the form; gamegen's current report.js and gh-feedback 2026.12.27. The controller followed is the one in use, not the first listed. The repo is public now, so the button, shortcut and How to Play lines show. Holding Create for a second reports a bug; a tap still turns sound on or off, now as it's let go. A report from the title has no picture (it was a blank one). Checked with feedback-check.cjs and by hand with a pretend controller.

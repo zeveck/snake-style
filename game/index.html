@@ -288,7 +288,7 @@
                                 <span class="ctl-k"><span data-pad="right,r2"></span></span><span class="ctl-a">whip</span>
                                 <span class="ctl-k"><span data-pad="top"></span></span><span class="ctl-a"><span class="sp-name"><span class="for-jade">venom spit</span><span class="for-blaze">rattle</span></span></span>
                                 <span class="ctl-k"><span data-pad="options"></span></span><span class="ctl-a">pause</span>
-                                <span class="ctl-k"><span data-pad="create"></span></span><span class="ctl-a">sound</span>
+                                <span class="ctl-k"><span data-pad="create"></span></span><span class="ctl-a">sound<span id="reportHoldLine" hidden> (hold: report a bug)</span></span>
                                 <span class="ctl-k"><span data-pad="r1"></span> / <span data-pad="r2"></span></span><span class="ctl-a">attack while hopping</span>
                             </div>
                             <p id="padNote" class="pad-note" hidden>Controllers work best in Chrome or Edge.</p>
@@ -523,7 +523,9 @@
     })();
     </script>
     <script type="module" src="vendor/gh-feedback.js" data-optional></script>
-    <gh-feedback id="report" trigger="none" repo="" template="bug.yml"
+    <gh-feedback id="report" trigger="none" repo="zeveck/snake-style" template="bug.yml" voice gamepad
+  endpoint="https://gamegen-feedback.royal-firefly-5112.workers.dev/feedback" send-screenshot labels="player-report"
+ 
       heading="Report a bug" types="bug,feature" theme="dark" color="#f2d33a"></gh-feedback>
 </body>
 </html>

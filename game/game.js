@@ -3439,6 +3439,7 @@ function returnToTitle() {
     clearGameOverMusic();
     game.running = false;
     game.paused = false;
+    window.gameReport?.resumed();
     game.countdown = 0;
     showPauseOverlay(false);
     document.getElementById('turnOverlay').hidden = true;
@@ -4805,6 +4806,7 @@ function updateReportButtons() {
     const shown = !!window.gameReport?.shown();
     for (const id of ['pauseReportBtn', 'settingsReportBtn']) document.getElementById(id).hidden = !shown;
     document.getElementById('reportShortcutLine').hidden = !shown;
+    document.getElementById('reportHoldLine').hidden = !shown;
 }
 
 function setupReport() {
@@ -4814,7 +4816,8 @@ function setupReport() {
         visibility: 'on',
         state: () => window.__game.state(),
         pause: () => pauseGame('report'),
-        grab: () => new Promise((r) => game.canvas.toBlob(r, 'image/png')),
+        // (The title is page elements over an empty canvas: no picture, rather than a blank one.)
+        grab: () => game.screen === 'title' ? null : new Promise((r) => game.canvas.toBlob(r, 'image/png')),
         releaseAll: () => Input.releaseAll(),
     });
     const open = () => {

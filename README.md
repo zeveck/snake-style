@@ -34,6 +34,7 @@ Pick Jade or Blaze and hold a swamp full of bobbing lily pads against ever-bigge
 - The game starts muted: press M or click the speaker for music and sound. Right-click (or long-press) the speaker, or open **Settings**, for volumes and vibration.
 - On a controller, hold ✕ to hop and use R1 / R2 to attack at the same time. It works best in Chrome or Edge.
 - On a phone you can add it to your home screen (Share → Add to Home Screen on iPhone, Install on Android) to play full screen, even offline.
+- Found a bug? Pause and pick "Report a bug", press Ctrl+Shift+F, or hold Create on a controller for a second.
 
 Every 40 frogs you beat drop a heart (+10 health), and from wave 2 one gold frog a wave drops a power-up for 12 seconds: **Long roll** (a fast roll that skims the water and crosses lily pads, bounces off the walls, and hops once if you jump mid-roll), **Shell** (blocks 3 hits), **Mega whip** (hits all around you) or, rarely, **Double jump** (jump again in mid-air). Clear every frog to bring the next, bigger wave. Hearts are the only way to get health back, and the swarm keeps growing, so sooner or later it gets you: then it's your score, the waves you cleared, a tally of every frog, and the parade. Your best score is saved.
 
